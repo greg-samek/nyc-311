@@ -16,7 +16,7 @@ from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from threading import Semaphore
+from threading import Lock, Semaphore
 from typing import Iterable
 from urllib.parse import parse_qs, urljoin, urlparse
 
@@ -338,6 +338,65 @@ def breadcrumb(ref: ArticleRef) -> str:
     return " > ".join(p for p in parts if p)
 
 
+class Progress:
+    """Thread-safe single-line progress reporter.
+
+    When stderr is a TTY, status overwrites itself via \\r. Otherwise it prints
+    a fresh line each interval (suitable for file logs).
+    """
+
+    def __init__(self, total: int, interval: float = 10.0) -> None:
+        self.total = total
+        self.interval = interval
+        self.completed = 0
+        self.failed = 0
+        self.start = time.monotonic()
+        self.last_print = 0.0
+        self.is_tty = sys.stderr.isatty()
+        self.lock = Lock()
+
+    def tick(self, ok: bool) -> None:
+        with self.lock:
+            self.completed += 1
+            if not ok:
+                self.failed += 1
+            now = time.monotonic()
+            if now - self.last_print >= self.interval or self.completed == self.total:
+                self._emit(now)
+                self.last_print = now
+
+    def finish(self) -> None:
+        with self.lock:
+            self._emit(time.monotonic(), final=True)
+
+    def _emit(self, now: float, final: bool = False) -> None:
+        elapsed = now - self.start
+        rate = self.completed / elapsed if elapsed > 0 else 0.0
+        eta = (self.total - self.completed) / rate if rate > 0 else 0.0
+        pct = (self.completed / self.total * 100) if self.total else 100.0
+        msg = (
+            f"[{self.completed}/{self.total} {pct:5.1f}%] "
+            f"ok={self.completed - self.failed} failed={self.failed} "
+            f"elapsed={_fmt_duration(elapsed)} rate={rate:.2f}/s eta={_fmt_duration(eta)}"
+        )
+        if self.is_tty and not final:
+            sys.stderr.write("\r" + msg + "   ")
+            sys.stderr.flush()
+        else:
+            print(msg, file=sys.stderr, flush=True)
+
+
+def _fmt_duration(seconds: float) -> str:
+    seconds = max(0, int(seconds))
+    h, rem = divmod(seconds, 3600)
+    m, s = divmod(rem, 60)
+    if h:
+        return f"{h}h{m:02d}m{s:02d}s"
+    if m:
+        return f"{m}m{s:02d}s"
+    return f"{s}s"
+
+
 def process_article(
     ref: ArticleRef,
     ollama_client: ollama.Client,
@@ -358,6 +417,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Crawl portal.311.nyc.gov into Postgres.")
     parser.add_argument("--limit", type=int, default=None, help="Process at most N new articles (after dedup).")
     parser.add_argument("--log-file", type=str, default=None, help="Redirect all output to this file (default: stdout).")
+    parser.add_argument("--progress-interval", type=float, default=10.0, help="Seconds between status-line updates.")
     args = parser.parse_args()
 
     if args.log_file:
@@ -393,9 +453,14 @@ def main() -> int:
         print(f"Limiting to first {len(todo)} new articles.", flush=True)
     tags = {r.url: f"[{breadcrumb(r)}] {r.ka_number}" for r in refs}
 
+    if not todo:
+        print("Nothing to do.", flush=True)
+        return 0
+
     saved = 0
     skipped = len(already)
     failed = 0
+    progress = Progress(total=len(todo), interval=args.progress_interval)
     rate_limiter = Semaphore(HTTP_WORKERS)
 
     pool = ThreadPoolExecutor(max_workers=LLM_WORKERS)
@@ -416,20 +481,21 @@ def main() -> int:
         buf.clear()
         buf_tags.clear()
 
-    completed = 0
     for fut in as_completed(futures):
         ref = futures[fut]
         tag = tags[ref.url]
-        completed += 1
         try:
             r, title, help_text = fut.result()
+            progress.tick(ok=True)
+            print(f"  {tag} — extracted", flush=True)
             buf.append((r, title, help_text))
             buf_tags.append(tag)
             if len(buf) >= EMBED_BATCH:
                 flush_buf()
         except Exception as e:
             failed += 1
-            print(f"  {completed}/{len(todo)} {tag} — FAILED: {e}", file=sys.stderr, flush=True)
+            progress.tick(ok=False)
+            print(f"  {tag} — FAILED: {e}", file=sys.stderr, flush=True)
 
     try:
         flush_buf()
@@ -438,6 +504,7 @@ def main() -> int:
         print(f"  flush failed: {e}", file=sys.stderr, flush=True)
 
     pool.shutdown(wait=True)
+    progress.finish()
 
     print(
         f"\nDone. fetched={total} saved={saved} skipped={skipped} failed={failed}",
