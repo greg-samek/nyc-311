@@ -1,0 +1,502 @@
+[
+  {
+    "ka_number": "KA-03671",
+    "title": "Hotel License",
+    "category": "Businesses & Consumers",
+    "subcategories": [
+      "Businesses"
+    ],
+    "direct_query": "hotel license application DCWP",
+    "noisy_query": "how do I get a permit to run a hotel in NYC, what do I need from the consumer protection department?"
+  },
+  {
+    "ka_number": "KA-02882",
+    "title": "Newsrack Registration",
+    "category": "Businesses & Consumers",
+    "subcategories": [
+      "Businesses"
+    ],
+    "direct_query": "Newsrack Registration requirements",
+    "noisy_query": "How do I sign up for a newsstand or newspaper rack in the city?"
+  },
+  {
+    "ka_number": "KA-02743",
+    "title": "Freelance Worker and Hiring Party Assistance",
+    "category": "Businesses & Consumers",
+    "subcategories": [
+      "Businesses"
+    ],
+    "direct_query": "Freelance Worker and Hiring Party Assistance DCWP",
+    "noisy_query": "How can I get help as a freelancer in NYC or find info about employer responsibilities? Is there a way to contact the Department of Labor for this?"
+  },
+  {
+    "ka_number": "KA-03441",
+    "title": "Emergency Housing Voucher Program",
+    "category": "Housing & Buildings",
+    "subcategories": [
+      "Housing Options"
+    ],
+    "direct_query": "Emergency Housing Voucher Program NYCHA HPD",
+    "noisy_query": "What can I do if I need help with housing assistance in NYC, like getting a voucher from the Department of Homeless Services?"
+  },
+  {
+    "ka_number": "KA-02040",
+    "title": "Street Construction Permit",
+    "category": "Housing & Buildings",
+    "subcategories": [
+      "Builders & Contractors"
+    ],
+    "direct_query": "Street Construction Permit Department of Transportation",
+    "noisy_query": "How do I get a permit for construction work on the street, is that something the Department of Buildings handles?"
+  },
+  {
+    "ka_number": "KA-03637",
+    "title": "Building Parapet Observations",
+    "category": "Housing & Buildings",
+    "subcategories": [
+      "Builders & Contractors"
+    ],
+    "direct_query": "Building parapet observations requirements DOB",
+    "noisy_query": "What are the rules for checking parapets on buildings in NYC, and do I need to report them to any agency?"
+  },
+  {
+    "ka_number": "KA-03230",
+    "title": "Know Your HIV Status Health Bulletin",
+    "category": "Health",
+    "subcategories": [
+      "Health Care"
+    ],
+    "direct_query": "Know Your HIV Status Health Bulletin NYC Health Department",
+    "noisy_query": "How can I get information about HIV and where to get tested in New York City?"
+  },
+  {
+    "ka_number": "KA-02134",
+    "title": "Lead Paint",
+    "category": "Health",
+    "subcategories": [
+      "Public Health"
+    ],
+    "direct_query": "Lead paint complaint HPD",
+    "noisy_query": "How do I report peeling paint in my apartment that might be dangerous for kids?"
+  },
+  {
+    "ka_number": "KA-03243",
+    "title": "K2 (Synthetic Cannabinoids)",
+    "category": "Health",
+    "subcategories": [
+      "Healthy Living"
+    ],
+    "direct_query": "K2 synthetic cannabinoids health article",
+    "noisy_query": "What are the dangers of using synthetic drugs like K2 and where can I find health information about them?"
+  },
+  {
+    "ka_number": "KA-02694",
+    "title": "Donate to Disaster Relief",
+    "category": "Public Safety",
+    "subcategories": [
+      "Preparedness & Recovery"
+    ],
+    "direct_query": "Donate to disaster relief Red Cross Salvation Army FEMA",
+    "noisy_query": "How can I help out with hurricane recovery efforts in NYC? I heard the city has some options through local charities and maybe even FEMA."
+  },
+  {
+    "ka_number": "KA-01609",
+    "title": "Prostitution",
+    "category": "Public Safety",
+    "subcategories": [
+      "Safety & Crime"
+    ],
+    "direct_query": "report prostitution to NYPD",
+    "noisy_query": "how can I tell someone about sex work happening on my street?"
+  },
+  {
+    "ka_number": "KA-01293",
+    "title": "Domestic Violence Offender Counseling",
+    "category": "Public Safety",
+    "subcategories": [
+      "Safety & Crime"
+    ],
+    "direct_query": "Domestic Violence Offender Counseling classes New York City",
+    "noisy_query": "Are there any counseling programs for people who have been involved in domestic disputes in NYC, maybe run by the police or another agency?"
+  },
+  {
+    "ka_number": "KA-02931",
+    "title": "Pre-Kindergarten Enrollment",
+    "category": "Education",
+    "subcategories": [
+      "Pre-K to Grade 12"
+    ],
+    "direct_query": "Pre-Kindergarten Enrollment NYC",
+    "noisy_query": "How do I sign my 4-year-old up for preschool in New York City?"
+  },
+  {
+    "ka_number": "KA-01563",
+    "title": "Head Start",
+    "category": "Education",
+    "subcategories": [
+      "Pre-K to Grade 12"
+    ],
+    "direct_query": "City Transitional seats enrollment for Head Start programs",
+    "noisy_query": "How can I find early childhood education programs similar to Head Start in NYC?"
+  },
+  {
+    "ka_number": "KA-01552",
+    "title": "Green Energy Training",
+    "category": "Education",
+    "subcategories": [
+      "Adult Learning"
+    ],
+    "direct_query": "Green Energy Training CUNY",
+    "noisy_query": "What kind of green jobs training does CUNY offer for energy efficiency?"
+  },
+  {
+    "ka_number": "KA-01142",
+    "title": "Brooklyn Cyclones",
+    "category": "Culture & Recreation",
+    "subcategories": [
+      "Events"
+    ],
+    "direct_query": "Brooklyn Cyclones schedule and ticket information",
+    "noisy_query": "I'm looking for info on minor league baseball games in Brooklyn, maybe the Mets or something at Citi Field?"
+  },
+  {
+    "ka_number": "KA-02221",
+    "title": "Citi Bike",
+    "category": "Culture & Recreation",
+    "subcategories": [
+      "Parks & Recreation"
+    ],
+    "direct_query": "Citi Bike membership and usage details",
+    "noisy_query": "How can I rent a bike in NYC and what are the rules for using bike-sharing services?"
+  },
+  {
+    "ka_number": "KA-01585",
+    "title": "Metal Detector Permit",
+    "category": "Culture & Recreation",
+    "subcategories": [
+      "Parks & Recreation"
+    ],
+    "direct_query": "metal detector permit site:nyc.gov",
+    "noisy_query": "how can I get permission to use a metal detector at a beach in NYC?"
+  },
+  {
+    "ka_number": "KA-01081",
+    "title": "Street, Highway, Bridge, and Tunnel Closures",
+    "category": "Sidewalks, Streets & Highways",
+    "subcategories": [
+      "Bridges & Tunnels"
+    ],
+    "direct_query": "Street, Highway, Bridge, and Tunnel Closures 311",
+    "noisy_query": "What are the current street and bridge closures in NYC due to events or construction?"
+  },
+  {
+    "ka_number": "KA-01672",
+    "title": "Litter on Highway",
+    "category": "Sidewalks, Streets & Highways",
+    "subcategories": [
+      "Streets & Highways"
+    ],
+    "direct_query": "report litter on highway",
+    "noisy_query": "how do I complain about trash on the expressway in NYC?"
+  },
+  {
+    "ka_number": "KA-02266",
+    "title": "Newspaper Box Complaint",
+    "category": "Sidewalks, Streets & Highways",
+    "subcategories": [
+      "Sidewalks"
+    ],
+    "direct_query": "Newspaper box complaint Department of Transportation",
+    "noisy_query": "How do I file a complaint about a newsstand that's broken or blocking the sidewalk in NYC?"
+  },
+  {
+    "ka_number": "KA-01570",
+    "title": "Independent Living Centers",
+    "category": "Benefits & Support",
+    "subcategories": [
+      "People with Disabilities"
+    ],
+    "direct_query": "Independent Living Centers services for people with disabilities New York State Education Department",
+    "noisy_query": "How can I get help for living independently in New York City, maybe through some sort of educational support or advocacy services?"
+  },
+  {
+    "ka_number": "KA-01426",
+    "title": "Donate to the Summer Youth Employment Program",
+    "category": "Benefits & Support",
+    "subcategories": [
+      "Volunteer & Donate"
+    ],
+    "direct_query": "Donate to the Summer Youth Employment Program",
+    "noisy_query": "How can I give money to help kids get summer jobs in NYC?"
+  },
+  {
+    "ka_number": "KA-03502",
+    "title": "Asylum Seekers",
+    "category": "Benefits & Support",
+    "subcategories": [
+      "Immigrants"
+    ],
+    "direct_query": "Asylum Seekers services Mayor’s Office of Immigrant Affairs",
+    "noisy_query": "What help can I get for immigrants in NYC, especially for those looking for shelter or legal advice?"
+  },
+  {
+    "ka_number": "KA-01273",
+    "title": "City Government Spending",
+    "category": "Government & Elections",
+    "subcategories": [
+      "City Government"
+    ],
+    "direct_query": "City Government Spending site:311.nyc.gov",
+    "noisy_query": "How can I find out about how the city is using taxpayer money, and is there a way to check if the budget info from the Mayor's office is accurate?"
+  },
+  {
+    "ka_number": "KA-03543",
+    "title": "Konekte avèk NYC311 an Kreyòl Ayisyen",
+    "category": "Government & Elections",
+    "subcategories": [
+      "City Government"
+    ],
+    "direct_query": "Konekte avèk NYC311 an Kreyòl Ayisyen",
+    "noisy_query": "Kijan mwen ka jwenn sèvis Kreyòl pou kontakte 311 nan New York?"
+  },
+  {
+    "ka_number": "KA-01149",
+    "title": "City Council Transcript",
+    "category": "Government & Elections",
+    "subcategories": [
+      "City Government"
+    ],
+    "direct_query": "City Council Transcript request City Clerk",
+    "noisy_query": "How can I get a copy of the City Council meeting notes? I heard the Department of Records might have them."
+  },
+  {
+    "ka_number": "KA-02384",
+    "title": "Jail System Complaint",
+    "category": "Courts & Law",
+    "subcategories": [
+      "Jails & Incarcerated People"
+    ],
+    "direct_query": "Jail System Complaint Department of Correction",
+    "noisy_query": "How can I report issues with jail conditions in NYC or file a complaint about an inmate at a prison?"
+  },
+  {
+    "ka_number": "KA-01678",
+    "title": "Family Court",
+    "category": "Courts & Law",
+    "subcategories": [
+      "Courts & Law"
+    ],
+    "direct_query": "Family Court New York Courts complaints about employees or court facilities",
+    "noisy_query": "How do I file a complaint regarding some issues I had at the court, maybe the Supreme Court or something like that?"
+  },
+  {
+    "ka_number": "KA-01153",
+    "title": "City Marshal Bonds",
+    "category": "Courts & Law",
+    "subcategories": [
+      "Courts & Law"
+    ],
+    "direct_query": "City Marshal Bonds information",
+    "noisy_query": "How can I find out about bonds related to NYC law enforcement officers?"
+  },
+  {
+    "ka_number": "KA-01495",
+    "title": "Seized Vehicle",
+    "category": "Transportation",
+    "subcategories": [
+      "Driving, Parking & Tickets"
+    ],
+    "direct_query": "retrieve seized vehicle police",
+    "noisy_query": "how do I get my car back if it was taken by the cops for something like DUI?"
+  },
+  {
+    "ka_number": "KA-01215",
+    "title": "Port Authority Buses",
+    "category": "Transportation",
+    "subcategories": [
+      "Public Transportation"
+    ],
+    "direct_query": "Port Authority Buses information",
+    "noisy_query": "What are the bus services available at the Port Authority in NYC?"
+  },
+  {
+    "ka_number": "KA-02759",
+    "title": "Gridlock Alert Days",
+    "category": "Transportation",
+    "subcategories": [
+      "Driving, Parking & Tickets"
+    ],
+    "direct_query": "Gridlock Alert Days site:nyc.gov DOT",
+    "noisy_query": "What are the traffic conditions during the UN meetings in Manhattan or the FIFA World Cup?"
+  },
+  {
+    "ka_number": "KA-01406",
+    "title": "Poll Worker Assistance",
+    "category": "Employment",
+    "subcategories": [
+      "Employees"
+    ],
+    "direct_query": "Poll Worker Assistance contact Board of Elections",
+    "noisy_query": "I need help with my paycheck as a poll worker, who do I call at the election office?"
+  },
+  {
+    "ka_number": "KA-03621",
+    "title": "Worker Protection Survey",
+    "category": "Employment",
+    "subcategories": [
+      "Employees"
+    ],
+    "direct_query": "Worker Protection Survey DCWP",
+    "noisy_query": "I got this weird survey from some department about worker rights, is it legit?"
+  },
+  {
+    "ka_number": "KA-03488",
+    "title": "Construction Labor Provider Complaint",
+    "category": "Employment",
+    "subcategories": [
+      "Employees"
+    ],
+    "direct_query": "Construction Labor Provider Complaint DCWP",
+    "noisy_query": "How can I report a temp agency for not giving me the right notices in New York City?"
+  },
+  {
+    "ka_number": "KA-01405",
+    "title": "No Water, Low Water Pressure, or Water Temperature Complaint",
+    "category": "Environment",
+    "subcategories": [
+      "Water"
+    ],
+    "direct_query": "No Water, Low Water Pressure, or Water Temperature Complaint",
+    "noisy_query": "How do I report issues with water pressure or hot water in my apartment, or maybe there's a plumbing issue I should tell the water department about?"
+  },
+  {
+    "ka_number": "KA-02313",
+    "title": "Ventilation or Exhaust System Complaint",
+    "category": "Environment",
+    "subcategories": [
+      "Air"
+    ],
+    "direct_query": "Ventilation or Exhaust System Complaint site:311.nyc.gov",
+    "noisy_query": "How do I report a problem with my air conditioning or ventilation system in my building?"
+  },
+  {
+    "ka_number": "KA-02315",
+    "title": "Catch Basin or Sewer Odor",
+    "category": "Environment",
+    "subcategories": [
+      "Air"
+    ],
+    "direct_query": "Report catch basin or sewer odor to DEP",
+    "noisy_query": "How do I complain about a bad smell coming from the sewer or catch basin near my apartment?"
+  },
+  {
+    "ka_number": "KA-02141",
+    "title": "Dirty Gutter",
+    "category": "Trash & Recycling",
+    "subcategories": [
+      "Cleaning"
+    ],
+    "direct_query": "Dirty Gutter complaint DSNY",
+    "noisy_query": "How do I report a messy street or sidewalk with trash and debris near my building?"
+  },
+  {
+    "ka_number": "KA-02479",
+    "title": "Recycling Theft",
+    "category": "Trash & Recycling",
+    "subcategories": [
+      "Collection & Disposal"
+    ],
+    "direct_query": "report recycling theft DSNY",
+    "noisy_query": "how do I report a vehicle taking my recycling materials in NYC?"
+  },
+  {
+    "ka_number": "KA-01288",
+    "title": "Sanitation Sign Request",
+    "category": "Trash & Recycling",
+    "subcategories": [
+      "Cleaning"
+    ],
+    "direct_query": "Sanitation Sign Request site:nyc.gov",
+    "noisy_query": "How can I get a sign for no littering or cleaning up after my dog from the sanitation department?"
+  },
+  {
+    "ka_number": "KA-02527",
+    "title": "Crime Victim Property Tax Exemption",
+    "category": "Records",
+    "subcategories": [
+      "Property"
+    ],
+    "direct_query": "Crime Victim Property Tax Exemption application",
+    "noisy_query": "How can I get tax relief for my property if I was a victim of a crime or helped someone during a crime?"
+  },
+  {
+    "ka_number": "KA-02347",
+    "title": "Rent Freeze Program Renewal",
+    "category": "Records",
+    "subcategories": [
+      "Property"
+    ],
+    "direct_query": "Rent Freeze Program Renewal DOF",
+    "noisy_query": "How do I renew my rent freeze benefits for seniors in New York City?"
+  },
+  {
+    "ka_number": "KA-01511",
+    "title": "Street Plate Complaint",
+    "category": "Noise",
+    "subcategories": [
+      "All Topics"
+    ],
+    "direct_query": "Street Plate Complaint noise report",
+    "noisy_query": "How can I report a noisy metal plate in the street or bike lane that's bothering me?"
+  },
+  {
+    "ka_number": "KA-02884",
+    "title": "Noise from Airplane",
+    "category": "Noise",
+    "subcategories": [
+      "All Topics"
+    ],
+    "direct_query": "airplane noise complaint Port Authority of NY and NJ",
+    "noisy_query": "how do I report loud airplane sounds around my neighborhood, do I contact the city or the airport?"
+  },
+  {
+    "ka_number": "KA-03069",
+    "title": "Surrender a Pet",
+    "category": "Pets, Pests & Wildlife",
+    "subcategories": [
+      "Pets"
+    ],
+    "direct_query": "Surrender a pet Animal Care Center NYC",
+    "noisy_query": "What should I do if I can't keep my dog and want to drop it off at a shelter in New York?"
+  },
+  {
+    "ka_number": "KA-01538",
+    "title": "Dangerous Animal",
+    "category": "Pets, Pests & Wildlife",
+    "subcategories": [
+      "Pests & Wildlife"
+    ],
+    "direct_query": "report dangerous animal aggressive wildlife",
+    "noisy_query": "how do I report an animal that's acting weird or might have rabies?"
+  },
+  {
+    "ka_number": "KA-03681",
+    "title": "Inflation Refund",
+    "category": "Taxes",
+    "subcategories": [
+      "Income"
+    ],
+    "direct_query": "Inflation Refund New York State Department of Taxation and Finance",
+    "noisy_query": "How can I get a check for inflation relief from the city or maybe the state tax office?"
+  },
+  {
+    "ka_number": "KA-01144",
+    "title": "Child Tax Credits",
+    "category": "Taxes",
+    "subcategories": [
+      "Income"
+    ],
+    "direct_query": "Child Tax Credits eligibility site:nyc.gov",
+    "noisy_query": "What are the benefits for families with kids when it comes to tax breaks, like the ones from the IRS or maybe even the state?"
+  }
+]
