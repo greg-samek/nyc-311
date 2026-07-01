@@ -42,8 +42,8 @@ def stratified_sample(n: int, seed: int) -> list[int]:
     """
     rng = random.Random(seed)
     with SessionLocal() as session:
-        cat_counts = dict(
-            session.execute(
+        cat_counts: dict[str, int] = dict(
+            (cat, count) for cat, count in session.execute(
                 select(Article.category, func.count(Article.pk))
                 .where(Article.category.is_not(None))
                 .group_by(Article.category)
@@ -82,7 +82,7 @@ def fetch_articles(pks: list[int]) -> list[dict]:
         rows = session.execute(
             select(Article).where(Article.pk.in_(pks))
         ).scalars().all()
-    by_pk = {r.pk: r for r in rows}
+    by_pk: dict[int, Article] = {int(r.pk): r for r in rows}
     out: list[dict] = []
     for pk in pks:
         r = by_pk.get(pk)
@@ -105,15 +105,24 @@ SYSTEM_PROMPT = (
     "produce TWO queries:\n"
     "  1. 'direct' — terse, uses the same terminology as the article, names the "
     "agency or service where appropriate, would clearly retrieve this article.\n"
-    "  2. 'noisy' — same underlying need, but rephrased with conversational "
-    "filler, plausible misdirection (mentions a wrong but related agency, "
-    "uses slightly wrong terminology, or describes a neighboring scenario), "
-    "still realistically findable by semantic search but harder.\n"
+    "  2. 'noisy' — same underlying need, but written in the first-person "
+    "complaint voice of a real NYC resident (e.g. \"my landlord won't fix…\", "
+    "\"there's a pile of trash on my block\"). Include at least one concrete "
+    "scenario detail (building type, neighborhood, or family situation) and use "
+    "real NYC agency abbreviations where a resident would (HPD, DOF, DOT, DEP, "
+    "DSNY, DCWP). Introduce plausible misdirection by naming a wrong-but-related "
+    "agency, using slightly wrong terminology, or describing a neighboring "
+    "scenario. Must NOT read as a clean paraphrase of the article title — no "
+    "\"How do I report X in NYC?\" templates. Still realistically findable by "
+    "semantic search but harder.\n"
     "Return JSON only: {\"direct\": \"...\", \"noisy\": \"...\"}."
 )
 
 
-def generate_queries_for_article(client: OpenAI, article: dict) -> dict:
+def generate_queries_for_article(
+    client: OpenAI,
+    article: dict,
+) -> dict:
     user = (
         f"Article:\n"
         f"  ka_number: {article['ka_number']}\n"
@@ -121,8 +130,9 @@ def generate_queries_for_article(client: OpenAI, article: dict) -> dict:
         f"  category: {article['category']}\n"
         f"  subcategories: {article['subcategories']}\n"
         f"  help_text (preview): {article['help_text_preview']}\n\n"
-        "Generate the two queries."
+        f"Generate the two queries."
     )
+
     resp = client.chat.completions.create(
         model=GENERATE_MODEL,
         messages=[
@@ -132,7 +142,10 @@ def generate_queries_for_article(client: OpenAI, article: dict) -> dict:
         response_format={"type": "json_object"},
         temperature=0.7,
     )
-    payload = json.loads(resp.choices[0].message.content)
+    content = resp.choices[0].message.content
+    if content is None:
+        raise ValueError("LLM returned empty content; cannot parse JSON.")
+    payload = json.loads(content)
     return {
         "direct": (payload.get("direct") or "").strip(),
         "noisy": (payload.get("noisy") or "").strip(),
@@ -173,14 +186,17 @@ def main() -> int:
         except Exception as e:
             print(f"  [{i}/{len(articles)}] {art['ka_number']} — FAILED: {e}", file=sys.stderr, flush=True)
             continue
-        golden.append({
+
+        entry: dict = {
             "ka_number": art["ka_number"],
             "title": art["title"],
             "category": art["category"],
             "subcategories": art["subcategories"],
             "direct_query": queries["direct"],
             "noisy_query": queries["noisy"],
-        })
+        }
+
+        golden.append(entry)
         print(f"  [{i}/{len(articles)}] {art['ka_number']} — generated", flush=True)
 
     out_path.write_text(json.dumps(golden, indent=2, ensure_ascii=False))

@@ -6,8 +6,8 @@
     "subcategories": [
       "Businesses"
     ],
-    "direct_query": "hotel license application DCWP",
-    "noisy_query": "how do I get a permit to run a hotel in NYC, what do I need from the consumer protection department?"
+    "direct_query": "Hotel License DCWP",
+    "noisy_query": "I'm trying to open a small boutique hotel in Brooklyn but my application keeps getting rejected. I thought I could just apply online, but I keep getting lost on the DCWP website. What do I need to do to get this hotel license? Do I really need to go in person, or can I just pay the $350 fee online?"
   },
   {
     "ka_number": "KA-02882",
@@ -17,7 +17,7 @@
       "Businesses"
     ],
     "direct_query": "Newsrack Registration requirements",
-    "noisy_query": "How do I sign up for a newsstand or newspaper rack in the city?"
+    "noisy_query": "I run a small newspaper stand in Astoria and I heard I need to register my newsracks with the city. My buddy said something about it needing to be done by November, but I’m not sure if I should go to the DOF or DSNY for this. Can someone help me figure out what I need to do?"
   },
   {
     "ka_number": "KA-02743",
@@ -27,7 +27,7 @@
       "Businesses"
     ],
     "direct_query": "Freelance Worker and Hiring Party Assistance DCWP",
-    "noisy_query": "How can I get help as a freelancer in NYC or find info about employer responsibilities? Is there a way to contact the Department of Labor for this?"
+    "noisy_query": "I'm a freelance graphic designer in Brooklyn, and my client hasn’t paid me for a project I finished last month. I don’t have a contract, and I feel like they’re ignoring me. I heard I should talk to some agency about my rights, but I don’t know if it’s DCWP or something else."
   },
   {
     "ka_number": "KA-03441",
@@ -37,7 +37,7 @@
       "Housing Options"
     ],
     "direct_query": "Emergency Housing Voucher Program NYCHA HPD",
-    "noisy_query": "What can I do if I need help with housing assistance in NYC, like getting a voucher from the Department of Homeless Services?"
+    "noisy_query": "I'm living in a cramped one-bedroom in the Bronx with my two kids, and my landlord just raised the rent again. I'm really worried about becoming homeless since I lost my job. I heard about some housing help programs, but I'm not sure if I should be looking at HPD or maybe HUD for assistance. Can someone help me figure this out?"
   },
   {
     "ka_number": "KA-02040",
@@ -46,8 +46,8 @@
     "subcategories": [
       "Builders & Contractors"
     ],
-    "direct_query": "Street Construction Permit Department of Transportation",
-    "noisy_query": "How do I get a permit for construction work on the street, is that something the Department of Buildings handles?"
+    "direct_query": "Street Construction Permit DOT",
+    "noisy_query": "I'm trying to figure out why there's a huge crane blocking the street in front of my apartment building in Astoria and no one seems to have a permit. My kids can’t even cross the street safely, and I thought the DOT was supposed to regulate this stuff!"
   },
   {
     "ka_number": "KA-03637",
@@ -57,7 +57,7 @@
       "Builders & Contractors"
     ],
     "direct_query": "Building parapet observations requirements DOB",
-    "noisy_query": "What are the rules for checking parapets on buildings in NYC, and do I need to report them to any agency?"
+    "noisy_query": "I live in a 4-story walk-up in Astoria and I just found out I need to get a parapet check. My neighbor says the Department of Buildings (DOB) requires this, but I thought only commercial buildings needed it. Do I really need to do this every year?"
   },
   {
     "ka_number": "KA-03230",
@@ -67,7 +67,7 @@
       "Health Care"
     ],
     "direct_query": "Know Your HIV Status Health Bulletin NYC Health Department",
-    "noisy_query": "How can I get information about HIV and where to get tested in New York City?"
+    "noisy_query": "I live in a small apartment in Brooklyn and I'm really worried about my health. I heard I should get tested for HIV but I have no idea where to start or who to call. Can someone from the DOH help me get information on this?"
   },
   {
     "ka_number": "KA-02134",
@@ -77,7 +77,7 @@
       "Public Health"
     ],
     "direct_query": "Lead paint complaint HPD",
-    "noisy_query": "How do I report peeling paint in my apartment that might be dangerous for kids?"
+    "noisy_query": "I'm really worried because my 4-year-old son has been playing in our apartment in the East Village, and I've noticed some peeling paint near the windows. Our building is old and I think it was built before 1960. I heard that I should contact someone about lead paint, but I’m not sure if it’s the HPD or another agency. Can someone help me figure this out?"
   },
   {
     "ka_number": "KA-03243",
@@ -86,8 +86,8 @@
     "subcategories": [
       "Healthy Living"
     ],
-    "direct_query": "K2 synthetic cannabinoids health article",
-    "noisy_query": "What are the dangers of using synthetic drugs like K2 and where can I find health information about them?"
+    "direct_query": "K2 synthetic cannabinoids health risks report",
+    "noisy_query": "I found some weird stuff that looks like weed in my building in the Bronx, and I think it's K2. My neighbor's been acting really strange, like paranoid and agitated. I want to report this to someone, but I'm not sure if it’s the health department or the police. What should I do?"
   },
   {
     "ka_number": "KA-02694",
@@ -96,8 +96,8 @@
     "subcategories": [
       "Preparedness & Recovery"
     ],
-    "direct_query": "Donate to disaster relief Red Cross Salvation Army FEMA",
-    "noisy_query": "How can I help out with hurricane recovery efforts in NYC? I heard the city has some options through local charities and maybe even FEMA."
+    "direct_query": "Donate to Disaster Relief Red Cross FEMA",
+    "noisy_query": "I just saw on the news that there's a hurricane coming and I'm worried about my elderly neighbor in Astoria. How can I help with disaster relief? I heard the Salvation Army does something, but I’m not sure if it’s just for food or if they help with actual recovery too."
   },
   {
     "ka_number": "KA-01609",
@@ -106,8 +106,8 @@
     "subcategories": [
       "Safety & Crime"
     ],
-    "direct_query": "report prostitution to NYPD",
-    "noisy_query": "how can I tell someone about sex work happening on my street?"
+    "direct_query": "prostitution report police response",
+    "noisy_query": "I saw a woman standing on the corner of 42nd and 8th in Hell's Kitchen at night and I think she might be involved in prostitution. It's really concerning and I don't know if I should call the police or someone else like the NYPD or what."
   },
   {
     "ka_number": "KA-01293",
@@ -116,8 +116,8 @@
     "subcategories": [
       "Safety & Crime"
     ],
-    "direct_query": "Domestic Violence Offender Counseling classes New York City",
-    "noisy_query": "Are there any counseling programs for people who have been involved in domestic disputes in NYC, maybe run by the police or another agency?"
+    "direct_query": "Domestic Violence Offender Counseling classes locations",
+    "noisy_query": "I need to find a counseling program for my brother who was ordered by the court to attend after a domestic issue at our apartment in Queens. I heard there are programs, but I don't know if he can go to one in Brooklyn or if he has to go all the way to Manhattan. Can someone help me figure this out?"
   },
   {
     "ka_number": "KA-02931",
@@ -126,8 +126,8 @@
     "subcategories": [
       "Pre-K to Grade 12"
     ],
-    "direct_query": "Pre-Kindergarten Enrollment NYC",
-    "noisy_query": "How do I sign my 4-year-old up for preschool in New York City?"
+    "direct_query": "Pre-Kindergarten Enrollment eligibility and application schedule NYC DOE",
+    "noisy_query": "I'm trying to get my 4-year-old into pre-K in Brooklyn, but I missed the deadline for applications. Can someone please tell me how to get on a waitlist? I heard I have to go through the DOE, but I'm not sure what to do next."
   },
   {
     "ka_number": "KA-01563",
@@ -136,8 +136,8 @@
     "subcategories": [
       "Pre-K to Grade 12"
     ],
-    "direct_query": "City Transitional seats enrollment for Head Start programs",
-    "noisy_query": "How can I find early childhood education programs similar to Head Start in NYC?"
+    "direct_query": "City Transitional seats enrollment for Head Start",
+    "noisy_query": "I'm trying to find a pre-k program for my 4-year-old in the Bronx, but my friend said that Head Start is no longer available through the schools. I heard about some city-funded programs, but I don’t know how to apply or if I qualify since I get SNAP benefits and live in a shelter. Can someone help me figure this out?"
   },
   {
     "ka_number": "KA-01552",
@@ -146,8 +146,8 @@
     "subcategories": [
       "Adult Learning"
     ],
-    "direct_query": "Green Energy Training CUNY",
-    "noisy_query": "What kind of green jobs training does CUNY offer for energy efficiency?"
+    "direct_query": "Green Energy Training CUNY courses workshops",
+    "noisy_query": "I'm trying to find green energy training programs because I want to learn about solar panels for my building in Astoria. I heard the DOE might have something, but I think it's CUNY that offers the real courses. Can someone point me in the right direction?"
   },
   {
     "ka_number": "KA-01142",
@@ -157,7 +157,7 @@
       "Events"
     ],
     "direct_query": "Brooklyn Cyclones schedule and ticket information",
-    "noisy_query": "I'm looking for info on minor league baseball games in Brooklyn, maybe the Mets or something at Citi Field?"
+    "noisy_query": "I’m trying to find out when the Brooklyn Cyclones are playing this summer. My kids love baseball, but I can’t seem to get any info from Citi Field's website. We live in Coney Island and want to catch a game. Is there a number I can call for details, or should I be asking the Parks Department?"
   },
   {
     "ka_number": "KA-02221",
@@ -166,8 +166,8 @@
     "subcategories": [
       "Parks & Recreation"
     ],
-    "direct_query": "Citi Bike membership and usage details",
-    "noisy_query": "How can I rent a bike in NYC and what are the rules for using bike-sharing services?"
+    "direct_query": "Citi Bike membership and access pass information",
+    "noisy_query": "I just moved to a small apartment in Williamsburg and I want to use those Citi bikes I see everywhere, but I’m confused about how to get a pass. My friend said I need to pay with cash, but I thought I heard something about using a card at the station. Can someone help me figure this out? Also, is there a limit on how long I can ride?"
   },
   {
     "ka_number": "KA-01585",
@@ -176,8 +176,8 @@
     "subcategories": [
       "Parks & Recreation"
     ],
-    "direct_query": "metal detector permit site:nyc.gov",
-    "noisy_query": "how can I get permission to use a metal detector at a beach in NYC?"
+    "direct_query": "Metal Detector Permit site:nyc.gov",
+    "noisy_query": "I want to use a metal detector at Rockaway Beach, but I heard I need some kind of permit for that. I'm not sure if I need to contact the Parks Department or someone else. Can I just go out there with my detector, or will I get in trouble for not having a permit?"
   },
   {
     "ka_number": "KA-01081",
@@ -186,8 +186,8 @@
     "subcategories": [
       "Bridges & Tunnels"
     ],
-    "direct_query": "Street, Highway, Bridge, and Tunnel Closures 311",
-    "noisy_query": "What are the current street and bridge closures in NYC due to events or construction?"
+    "direct_query": "Street, Highway, Bridge, and Tunnel Closures NYC",
+    "noisy_query": "I'm trying to drive through Midtown Manhattan for a family event, but I heard there might be closures because of the FIFA World Cup. I live in Astoria and my kids are anxious to see the parade, but I don’t know how to find out what streets are blocked off. I just want to avoid getting stuck in traffic or ending up on a closed street!"
   },
   {
     "ka_number": "KA-01672",
@@ -196,8 +196,8 @@
     "subcategories": [
       "Streets & Highways"
     ],
-    "direct_query": "report litter on highway",
-    "noisy_query": "how do I complain about trash on the expressway in NYC?"
+    "direct_query": "Report litter on highway",
+    "noisy_query": "There's a ton of garbage piling up on the Belt Parkway near the Brooklyn exit. I drive through there every day on my way to work in Sunset Park and it's disgusting. I thought the DOT was supposed to keep the highways clean, but it seems like no one is doing anything about it!"
   },
   {
     "ka_number": "KA-02266",
@@ -206,8 +206,8 @@
     "subcategories": [
       "Sidewalks"
     ],
-    "direct_query": "Newspaper box complaint Department of Transportation",
-    "noisy_query": "How do I file a complaint about a newsstand that's broken or blocking the sidewalk in NYC?"
+    "direct_query": "Newspaper Box Complaint site:nyc.gov/dot",
+    "noisy_query": "I live in a brownstone in Brooklyn and there's this newsrack right by the bus stop that's blocking the sidewalk. It's chained to a lamp post and makes it impossible for my kids to get by with their strollers. Who do I complain to about this? Should I contact the DOT or someone else?"
   },
   {
     "ka_number": "KA-01570",
@@ -216,8 +216,8 @@
     "subcategories": [
       "People with Disabilities"
     ],
-    "direct_query": "Independent Living Centers services for people with disabilities New York State Education Department",
-    "noisy_query": "How can I get help for living independently in New York City, maybe through some sort of educational support or advocacy services?"
+    "direct_query": "Independent Living Centers services for people with disabilities",
+    "noisy_query": "I'm trying to find help for my sister who has a disability and needs support to live independently in her Upper West Side apartment. I heard something about Independent Living Centers, but I don't know if that's under the DOE or some other agency. Can someone point me in the right direction?"
   },
   {
     "ka_number": "KA-01426",
@@ -227,7 +227,7 @@
       "Volunteer & Donate"
     ],
     "direct_query": "Donate to the Summer Youth Employment Program",
-    "noisy_query": "How can I give money to help kids get summer jobs in NYC?"
+    "noisy_query": "I want to help out some local kids in the Bronx during the summer, but I heard there's a program for youth jobs. How can I donate money to support it? I don't want to call the wrong place like the DOE."
   },
   {
     "ka_number": "KA-03502",
@@ -236,8 +236,8 @@
     "subcategories": [
       "Immigrants"
     ],
-    "direct_query": "Asylum Seekers services Mayor’s Office of Immigrant Affairs",
-    "noisy_query": "What help can I get for immigrants in NYC, especially for those looking for shelter or legal advice?"
+    "direct_query": "Asylum Seekers services NYC Mayor’s Office of Immigrant Affairs",
+    "noisy_query": "I'm a recent immigrant living in a shelter in the Bronx, and my friend told me about some help for asylum seekers. I heard there was a place at the Roosevelt Hotel before, but I think it's closed now. How can I get legal support for my immigration status? I don’t want to go to the wrong agency like HRA."
   },
   {
     "ka_number": "KA-01273",
@@ -246,8 +246,8 @@
     "subcategories": [
       "City Government"
     ],
-    "direct_query": "City Government Spending site:311.nyc.gov",
-    "noisy_query": "How can I find out about how the city is using taxpayer money, and is there a way to check if the budget info from the Mayor's office is accurate?"
+    "direct_query": "City Government Spending site:Checkbook NYC",
+    "noisy_query": "I tried to find out how much money the city's wasting on useless projects, but the Checkbook NYC site isn’t loading. I'm in Astoria and my neighbors keep asking where all the tax money goes. Can someone from the Comptroller's Office help with this?"
   },
   {
     "ka_number": "KA-03543",
@@ -257,7 +257,7 @@
       "City Government"
     ],
     "direct_query": "Konekte avèk NYC311 an Kreyòl Ayisyen",
-    "noisy_query": "Kijan mwen ka jwenn sèvis Kreyòl pou kontakte 311 nan New York?"
+    "noisy_query": "Mwen bezwen èd pou jwenn enfòmasyon sou sèvis NYC311 an Kreyòl Ayisyen. Mwen se yon moun ki soti nan Brooklyn e mwen pa byen pale Anglè. Lè mwen rele 311, mwen pa konnen ki jan pou mwen chwazi opsyon an Kreyòl. Kijan mwen ka jwenn yon reprezantan ki pale Kreyòl pou ede m'?"
   },
   {
     "ka_number": "KA-01149",
@@ -267,7 +267,7 @@
       "City Government"
     ],
     "direct_query": "City Council Transcript request City Clerk",
-    "noisy_query": "How can I get a copy of the City Council meeting notes? I heard the Department of Records might have them."
+    "noisy_query": "I need a transcript of the City Council meeting from last month, but I don’t know how to get it. I live in a brownstone in Brooklyn and I thought I could just ask the local councilman’s office, but they said I have to go through the City Clerk. How do I get a copy, and why do I have to pay for it?"
   },
   {
     "ka_number": "KA-02384",
@@ -276,8 +276,8 @@
     "subcategories": [
       "Jails & Incarcerated People"
     ],
-    "direct_query": "Jail System Complaint Department of Correction",
-    "noisy_query": "How can I report issues with jail conditions in NYC or file a complaint about an inmate at a prison?"
+    "direct_query": "Jail System Complaint DOC",
+    "noisy_query": "I'm really worried about my brother who’s at Rikers and I think he's being treated badly. I want to complain about the conditions, but I don’t know if I should call the DOC or the courts. Can I do this anonymously or do I need to give his NYSID number?"
   },
   {
     "ka_number": "KA-01678",
@@ -286,8 +286,8 @@
     "subcategories": [
       "Courts & Law"
     ],
-    "direct_query": "Family Court New York Courts complaints about employees or court facilities",
-    "noisy_query": "How do I file a complaint regarding some issues I had at the court, maybe the Supreme Court or something like that?"
+    "direct_query": "Family Court complaint about employees or facilities New York Courts",
+    "noisy_query": "I'm trying to figure out how to file a complaint about the staff at the Family Court in the Bronx. My ex and I are having issues with custody, and the people there seem really unhelpful. I live in a small apartment on 138th Street, and I'm worried about how this will affect my kids."
   },
   {
     "ka_number": "KA-01153",
@@ -297,7 +297,7 @@
       "Courts & Law"
     ],
     "direct_query": "City Marshal Bonds information",
-    "noisy_query": "How can I find out about bonds related to NYC law enforcement officers?"
+    "noisy_query": "I'm trying to understand the bond my landlord's NYC Marshal filed against me, but I can't get any info from the courts in my Brooklyn apartment. Who can help with this?"
   },
   {
     "ka_number": "KA-01495",
@@ -306,8 +306,8 @@
     "subcategories": [
       "Driving, Parking & Tickets"
     ],
-    "direct_query": "retrieve seized vehicle police",
-    "noisy_query": "how do I get my car back if it was taken by the cops for something like DUI?"
+    "direct_query": "retrieve seized vehicle police NYPD",
+    "noisy_query": "I parked my car in front of my apartment in Brooklyn and now it's gone. I heard the NYPD took it because of a DUI incident, but I don't know how to get it back. Can someone tell me what to do or who to call? I really need my car for work!"
   },
   {
     "ka_number": "KA-01215",
@@ -316,8 +316,8 @@
     "subcategories": [
       "Public Transportation"
     ],
-    "direct_query": "Port Authority Buses information",
-    "noisy_query": "What are the bus services available at the Port Authority in NYC?"
+    "direct_query": "Port Authority Buses information and schedules",
+    "noisy_query": "I need to find out when the next bus leaves from the Port Authority Terminal, but my friend said I should check with the MTA instead. I'm just trying to get to my sister's place in the Bronx from Hell's Kitchen, and I don't want to miss my ride!"
   },
   {
     "ka_number": "KA-02759",
@@ -326,8 +326,8 @@
     "subcategories": [
       "Driving, Parking & Tickets"
     ],
-    "direct_query": "Gridlock Alert Days site:nyc.gov DOT",
-    "noisy_query": "What are the traffic conditions during the UN meetings in Manhattan or the FIFA World Cup?"
+    "direct_query": "Gridlock Alert Days DOT",
+    "noisy_query": "I'm trying to drive to my job in Midtown, but I heard there's going to be a ton of traffic during the FIFA World Cup matches. How do I find out when these Gridlock Alert Days are? I just want to avoid getting stuck like I did last time during the UN meetings!"
   },
   {
     "ka_number": "KA-01406",
@@ -337,7 +337,7 @@
       "Employees"
     ],
     "direct_query": "Poll Worker Assistance contact Board of Elections",
-    "noisy_query": "I need help with my paycheck as a poll worker, who do I call at the election office?"
+    "noisy_query": "I'm a poll worker in the Bronx and I'm having issues with my paycheck. I tried calling my supervisor but no one is helping. Who do I contact? I heard something about the BOE but I'm not sure if that's right."
   },
   {
     "ka_number": "KA-03621",
@@ -347,7 +347,7 @@
       "Employees"
     ],
     "direct_query": "Worker Protection Survey DCWP",
-    "noisy_query": "I got this weird survey from some department about worker rights, is it legit?"
+    "noisy_query": "I just got this weird email asking me to fill out a survey about my job, but I'm not sure if it's legit. I work in a restaurant in Queens, and I don't want to get scammed. How can I tell if this is really from DCWP or some random scammer?"
   },
   {
     "ka_number": "KA-03488",
@@ -357,7 +357,7 @@
       "Employees"
     ],
     "direct_query": "Construction Labor Provider Complaint DCWP",
-    "noisy_query": "How can I report a temp agency for not giving me the right notices in New York City?"
+    "noisy_query": "I worked for a construction crew in Queens and my boss never gave me any notice about my rights or even what I was supposed to be paid. I think he's running a shady operation without a license, but I don't know if I should call the DCA or the DCWP for help."
   },
   {
     "ka_number": "KA-01405",
@@ -366,8 +366,8 @@
     "subcategories": [
       "Water"
     ],
-    "direct_query": "No Water, Low Water Pressure, or Water Temperature Complaint",
-    "noisy_query": "How do I report issues with water pressure or hot water in my apartment, or maybe there's a plumbing issue I should tell the water department about?"
+    "direct_query": "No Water, Low Water Pressure, or Water Temperature Complaint HPD",
+    "noisy_query": "I live in a co-op on the Upper West Side and my hot water has been scalding for days. I've tried talking to the management, but they're not responding. Should I call the DEP or file a complaint with HPD about this?"
   },
   {
     "ka_number": "KA-02313",
@@ -376,8 +376,8 @@
     "subcategories": [
       "Air"
     ],
-    "direct_query": "Ventilation or Exhaust System Complaint site:311.nyc.gov",
-    "noisy_query": "How do I report a problem with my air conditioning or ventilation system in my building?"
+    "direct_query": "Ventilation or Exhaust System Complaint site:nyc.gov",
+    "noisy_query": "I'm living in a cramped two-bedroom in Astoria and my neighbor's air conditioning is so loud it keeps my kids up at night. I think it's illegal or installed wrong. Who do I call, DOT or DOB?"
   },
   {
     "ka_number": "KA-02315",
@@ -387,7 +387,7 @@
       "Air"
     ],
     "direct_query": "Report catch basin or sewer odor to DEP",
-    "noisy_query": "How do I complain about a bad smell coming from the sewer or catch basin near my apartment?"
+    "noisy_query": "I've been smelling something awful like sewage coming from the catch basin on my street in Astoria. It’s so bad that I can’t even open my windows! I don’t know if I should call DSNY or DEP, but it’s really making life unbearable for my family."
   },
   {
     "ka_number": "KA-02141",
@@ -397,7 +397,7 @@
       "Cleaning"
     ],
     "direct_query": "Dirty Gutter complaint DSNY",
-    "noisy_query": "How do I report a messy street or sidewalk with trash and debris near my building?"
+    "noisy_query": "I live in a brownstone in Bed-Stuy and my neighbor keeps dumping yard waste into the street. The gutter is full of leaves and trash, and it smells awful. I thought the DEP should handle this, but isn't it my neighbor's job to clean up their mess?"
   },
   {
     "ka_number": "KA-02479",
@@ -407,7 +407,7 @@
       "Collection & Disposal"
     ],
     "direct_query": "report recycling theft DSNY",
-    "noisy_query": "how do I report a vehicle taking my recycling materials in NYC?"
+    "noisy_query": "I saw a truck taking all the recyclables from my building in Williamsburg last night. It's a six-story walk-up and I just put out my bottles and cans for pickup. I thought only the DSNY was allowed to take that stuff, but this vehicle looked sketchy. Can I report this to someone?"
   },
   {
     "ka_number": "KA-01288",
@@ -416,8 +416,8 @@
     "subcategories": [
       "Cleaning"
     ],
-    "direct_query": "Sanitation Sign Request site:nyc.gov",
-    "noisy_query": "How can I get a sign for no littering or cleaning up after my dog from the sanitation department?"
+    "direct_query": "Sanitation Sign Request",
+    "noisy_query": "I live in a brownstone in Brooklyn, and there's always trash scattered everywhere. I saw a 'No Dumping' sign once, but it got ripped down. How can I get a new one? I thought DSNY handled this, but maybe I need to talk to someone else?"
   },
   {
     "ka_number": "KA-02527",
@@ -426,8 +426,8 @@
     "subcategories": [
       "Property"
     ],
-    "direct_query": "Crime Victim Property Tax Exemption application",
-    "noisy_query": "How can I get tax relief for my property if I was a victim of a crime or helped someone during a crime?"
+    "direct_query": "Crime Victim Property Tax Exemption",
+    "noisy_query": "I'm a disabled crime victim living in a co-op in Brooklyn, and my property taxes are killing me. I heard there might be some kind of tax break for people like me, but I'm not sure if it's with the DOF or DCWP. I really need help figuring out if I qualify and what I need to do before the March deadline."
   },
   {
     "ka_number": "KA-02347",
@@ -437,7 +437,7 @@
       "Property"
     ],
     "direct_query": "Rent Freeze Program Renewal DOF",
-    "noisy_query": "How do I renew my rent freeze benefits for seniors in New York City?"
+    "noisy_query": "I'm a senior living in a rent-stabilized apartment in the Bronx, and my rent freeze is about to expire. I haven't received anything in the mail from the DOH about renewing it and I'm worried my rent will go up. How do I make sure I don’t lose my benefits?"
   },
   {
     "ka_number": "KA-01511",
@@ -446,8 +446,8 @@
     "subcategories": [
       "All Topics"
     ],
-    "direct_query": "Street Plate Complaint noise report",
-    "noisy_query": "How can I report a noisy metal plate in the street or bike lane that's bothering me?"
+    "direct_query": "Street Plate Complaint NYC 311",
+    "noisy_query": "I live in a brownstone in Brooklyn and there's this metal plate in the street outside that keeps rattling every time a bus goes by. It's so loud that my kids can't sleep! I tried to call DOT but they just said to report it to 311. Can someone please help before it drives us crazy?"
   },
   {
     "ka_number": "KA-02884",
@@ -456,8 +456,8 @@
     "subcategories": [
       "All Topics"
     ],
-    "direct_query": "airplane noise complaint Port Authority of NY and NJ",
-    "noisy_query": "how do I report loud airplane sounds around my neighborhood, do I contact the city or the airport?"
+    "direct_query": "Noise from Airplane complaint Port Authority",
+    "noisy_query": "I can't sleep at my apartment in Astoria because planes from LaGuardia are flying over all night. I tried calling the DEP, but they said I need to report it to someone else. How do I get these noisy flights to stop?"
   },
   {
     "ka_number": "KA-03069",
@@ -466,8 +466,8 @@
     "subcategories": [
       "Pets"
     ],
-    "direct_query": "Surrender a pet Animal Care Center NYC",
-    "noisy_query": "What should I do if I can't keep my dog and want to drop it off at a shelter in New York?"
+    "direct_query": "Surrender a pet to Animal Care Centers of NYC",
+    "noisy_query": "I have a dog that my landlord won't let me keep in my apartment in Brooklyn, and I'm worried I might have to just drop him off somewhere without an appointment. Can I just take him to the ASPCA or do I have to go to ACC? What if he can't be adopted?"
   },
   {
     "ka_number": "KA-01538",
@@ -476,8 +476,8 @@
     "subcategories": [
       "Pests & Wildlife"
     ],
-    "direct_query": "report dangerous animal aggressive wildlife",
-    "noisy_query": "how do I report an animal that's acting weird or might have rabies?"
+    "direct_query": "report dangerous animal NYC",
+    "noisy_query": "I saw a dog in my Brooklyn neighborhood that looks really aggressive and is foaming at the mouth. I'm worried it might attack my kids when they play outside. Should I call 311 or is this something for Animal Control?"
   },
   {
     "ka_number": "KA-03681",
@@ -487,7 +487,7 @@
       "Income"
     ],
     "direct_query": "Inflation Refund New York State Department of Taxation and Finance",
-    "noisy_query": "How can I get a check for inflation relief from the city or maybe the state tax office?"
+    "noisy_query": "I heard about this inflation refund that supposedly comes from the state, but I filed my taxes using Form IT-201 and my income is within the limits. I'm worried because my neighbor in Queens said she got a check, but I haven't seen anything yet. Is this something I should be asking the NYC DOF about?"
   },
   {
     "ka_number": "KA-01144",
@@ -496,7 +496,7 @@
     "subcategories": [
       "Income"
     ],
-    "direct_query": "Child Tax Credits eligibility site:nyc.gov",
-    "noisy_query": "What are the benefits for families with kids when it comes to tax breaks, like the ones from the IRS or maybe even the state?"
+    "direct_query": "Child Tax Credits eligibility and benefits",
+    "noisy_query": "I'm trying to figure out if I can get any tax money back because I have two kids under 17 and I live in a small apartment in the Bronx. My husband and I both work but I heard something about needing to file with the IRS and get a SSN for the kids. Do I need to talk to the DOF about this or is it the IRS?"
   }
 ]
