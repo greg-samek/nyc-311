@@ -1,4 +1,4 @@
-from pgvector.sqlalchemy import Vector
+from pgvector.sqlalchemy import Vector  # type: ignore[import]
 from sqlalchemy import Column, Integer, Text, DateTime
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import declarative_base
@@ -20,6 +20,6 @@ class Article(Base):
     category = Column(Text)
     subcategories = Column(JSONB)
     help_text = Column(Text)
-    embedding = Column(Vector(EMBEDDING_DIM))
+    embedding: Column = Column(Vector(EMBEDDING_DIM))
     embedded_at = Column(DateTime(timezone=True))
     scraped_at = Column(DateTime(timezone=True), server_default=func.now())
