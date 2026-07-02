@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NYC 311 — File a Service Ticket</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  /* ─── Tokens ─────────────────────────────────────────────── */
+  :root{
+    --buff:#E7E1D0;        /* ground, municipal envelope */
+    --paper:#FBF8F1;       /* card */
+    --ink:#11152B;         /* navy ink */
+    --ink-soft:#3A415E;
+    --rule:#C9C2AC;        /* ruled field line */
+    --rule-soft:#DDD6C0;
+    --green:#2F6B3A;       /* DOT stencil green, routed */
+    --vermilion:#B23A1F;   /* the one thing that needs you */
+    --amber:#9A6A12;       /* intake, in-progress */
+    --muted:#6E6A57;
+    --field:#FBF8F1;
+    --gutter:clamp(16px,4vw,40px);
+    --rail-w:clamp(240px,22vw,300px);
+    --radius:2px;
+    --maxw:1280px;
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none!important;transition:none!important;}
+  }
+
+  /* ─── Base ────────────────────────────────────────────────── */
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--buff);
+    color:var(--ink);
+    font-family:"Inter",system-ui,sans-serif;
+    font-size:15px;line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  ::selection{background:var(--ink);color:var(--paper);}
+  h1,h2,h3,h4{margin:0;font-family:"Space Grotesk","Inter",sans-serif;font-weight:600;letter-spacing:-0.01em;}
+  .mono{font-family:"JetBrains Mono",ui-monospace,monospace;}
+  a{color:var(--ink);text-decoration-color:var(--rule);text-underline-offset:3px;}
+  a:hover{text-decoration-color:var(--green);}
+  :focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
+
+  /* ─── App shell ───────────────────────────────────────────── */
+  .app{max-width:var(--maxw);margin:0 auto;padding:0 var(--gutter);}
+
+  /* ─── Masthead ────────────────────────────────────────────── */
+  .mast{
+    display:flex;align-items:baseline;justify-content:space-between;
+    gap:24px;flex-wrap:wrap;
+    padding:22px 0 16px;
+    border-bottom:2px solid var(--ink);
+  }
+  .brand{display:flex;align-items:baseline;gap:12px;}
+  .brand .seal{
+    display:inline-block;width:26px;height:26px;
+    background:var(--ink);color:var(--paper);
+    font-family:"Space Grotesk";font-weight:700;font-size:13px;
+    text-align:center;line-height:26px;
+    border-radius:2px;letter-spacing:0;
+  }
+  .brand h1{font-size:18px;font-weight:600;}
+  .brand .sub{font-size:12px;color:var(--muted);font-family:"JetBrains Mono";}
+  .mast-meta{font-family:"JetBrains Mono";font-size:11px;color:var(--muted);
+    text-align:right;line-height:1.4;}
+  .mast-meta b{color:var(--ink);font-weight:500;}
+
+  /* ─── Hero / thesis ───────────────────────────────────────── */
+  .hero{
+    padding:clamp(36px,7vw,72px) 0 clamp(24px,4vw,40px);
+    border-bottom:1px solid var(--rule);
+  }
+  .hero .eyebrow{
+    font-family:"JetBrains Mono";font-size:11px;letter-spacing:0.04em;
+    color:var(--muted);text-transform:uppercase;margin-bottom:18px;
+    display:flex;gap:10px;align-items:center;
+  }
+  .hero .eyebrow .dot{width:8px;height:8px;background:var(--green);border-radius:50%;}
+  .hero h2{
+    font-size:clamp(34px,6.4vw,68px);line-height:0.98;
+    font-weight:700;letter-spacing:-0.025em;
+    max-width:18ch;margin-bottom:22px;
+  }
+  .hero h2 em{font-style:normal;color:var(--vermilion);font-weight:700;}
+  .hero .lede{
+    font-size:clamp(15px,1.6vw,17px);color:var(--ink-soft);
+    max-width:54ch;margin-bottom:26px;
+  }
+  .hero .start{display:inline-flex;gap:10px;align-items:center;}
+  .btn{
+    font-family:"Space Grotesk";font-weight:600;font-size:14px;
+    background:var(--ink);color:var(--paper);
+    border:none;border-radius:var(--radius);padding:11px 18px;
+    cursor:pointer;letter-spacing:0;
+  }
+  .btn:hover{background:var(--green);}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--ink);}
+  .btn.ghost:hover{background:var(--ink);color:var(--paper);}
+  .btn.danger{background:var(--vermilion);}
+  .btn[disabled]{opacity:0.45;cursor:not-allowed;}
+  /* ─── Intake grid (docket + work surface) ──────────────────── */
+  .intake{
+    display:grid;
+    grid-template-columns:var(--rail-w) 1fr;
+    gap:clamp(20px,3vw,36px);
+    padding:clamp(28px,4vw,44px) 0;
+    align-items:start;
+  }
+  @media (max-width:860px){
+    .intake{grid-template-columns:1fr;}
+    .docket{position:relative!important;top:auto!important;}
+  }
+
+  /* ─── Docket rail (signature) ──────────────────────────────── */
+  .docket{
+    position:sticky;top:20px;
+    background:var(--paper);
+    border:1px solid var(--ink);
+    border-radius:var(--radius);
+    box-shadow:6px 6px 0 var(--rule);
+  }
+  .docket-head{
+    background:var(--ink);color:var(--paper);
+    padding:12px 14px;display:flex;justify-content:space-between;align-items:center;
+  }
+  .docket-head .t{font-family:"Space Grotesk";font-weight:600;font-size:13px;letter-spacing:0.02em;}
+  .docket-head .no{font-family:"JetBrains Mono";font-size:11px;opacity:0.7;}
+  .docket-body{padding:14px 14px 16px;}
+  .docket-row{
+    display:grid;grid-template-columns:74px 1fr;gap:8px;
+    padding:9px 0;border-bottom:1px dashed var(--rule-soft);
+    align-items:start;
+  }
+  .docket-row:last-child{border-bottom:none;}
+  .docket-row .k{
+    font-family:"JetBrains Mono";font-size:10px;letter-spacing:0.04em;
+    color:var(--muted);text-transform:uppercase;padding-top:2px;
+  }
+  .docket-row .v{
+    font-size:13px;min-height:18px;
+    color:var(--ink);word-break:break-word;
+  }
+  .docket-row .v.empty{color:var(--rule);font-style:italic;}
+  .docket-row .v .chip{font-size:11px;}
+  .docket-status{
+    margin-top:14px;padding:10px 12px;
+    border:1px solid var(--rule);border-radius:var(--radius);
+    display:flex;justify-content:space-between;align-items:center;gap:10px;
+    background:var(--buff);
+  }
+  .docket-status .stage{
+    font-family:"Space Grotesk";font-weight:600;font-size:12px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .stage .pip{
+    width:9px;height:9px;border-radius:50%;background:var(--rule);
+  }
+  .stage.intake .pip{background:var(--amber);}
+  .stage.routed .pip{background:var(--green);}
+  .stage.filed .pip{background:var(--ink);}
+  .docket-status .stamp{
+    font-family:"JetBrains Mono";font-size:10px;color:var(--muted);
+    text-transform:uppercase;letter-spacing:0.06em;
+  }
+  .docket-actions{
+    margin-top:14px;display:flex;flex-direction:column;gap:8px;
+  }
+  .docket-actions .btn{width:100%;text-align:left;font-size:13px;padding:10px 12px;}
+
+  /* ─── Work surface ────────────────────────────────────────── */
+  .work{display:flex;flex-direction:column;gap:clamp(20px,2.4vw,32px);}
+  .panel{
+    background:var(--paper);
+    border:1px solid var(--rule);
+    border-radius:var(--radius);
+    padding:clamp(20px,2.6vw,28px);
+  }
+  .panel-head{
+    display:flex;align-items:baseline;justify-content:space-between;
+    gap:12px;margin-bottom:18px;
+  }
+  .panel-head h3{font-size:18px;font-weight:600;}
+  .panel-head .step{
+    font-family:"JetBrains Mono";font-size:11px;color:var(--muted);
+    text-transform:uppercase;letter-spacing:0.05em;
+  }
+
+  /* describe field */
+  .field{
+    display:block;position:relative;
+  }
+  .field label{
+    display:block;font-family:"JetBrains Mono";font-size:11px;
+    color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;
+    margin-bottom:8px;
+  }
+  .field textarea{
+    width:100%;min-height:108px;resize:vertical;
+    background:var(--field);
+    border:1px solid var(--ink);border-radius:var(--radius);
+    padding:14px 16px;
+    font-family:"Inter";font-size:15px;line-height:1.5;color:var(--ink);
+  }
+  .field textarea::placeholder{color:var(--rule);}
+  .field textarea:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(47,107,58,0.18);}
+  .field-hint{margin-top:8px;font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center;}
+  .field-hint .ok{color:var(--green);font-family:"JetBrains Mono";font-size:11px;}
+
+  /* autocomplete */
+  .ac{margin-top:4px;
+    background:var(--paper);border:1px solid var(--ink);border-radius:var(--radius);
+    box-shadow:0 8px 24px rgba(17,21,43,0.12);
+    max-height:240px;overflow:auto;z-index:20;display:none;}
+  .ac.open{display:block;}
+  .ac-item{padding:9px 12px;border-bottom:1px solid var(--rule-soft);cursor:pointer;}
+  .ac-item:last-child{border-bottom:none;}
+  .ac-item:hover,.ac-item.active{background:var(--buff);}
+  .ac-item .t{font-size:13px;font-weight:500;}
+  .ac-item .m{font-family:"JetBrains Mono";font-size:10.5px;color:var(--muted);margin-top:2px;}
+  .ac-item mark{background:rgba(178,58,31,0.16);color:var(--vermilion);padding:0 1px;}
+  .ac-empty{padding:10px 12px;font-size:12px;color:var(--muted);font-style:italic;}
+
+  /* category chips */
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:18px;}
+  .chip{
+    font-family:"JetBrains Mono";font-size:11px;letter-spacing:0.02em;
+    color:var(--ink);background:var(--buff);
+    border:1px solid var(--rule);border-radius:2px;
+    padding:5px 9px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:6px;
+  }
+  .chip .c{color:var(--muted);}
+  .chip:hover{border-color:var(--ink);}
+  .chip.active{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+  .chip.active .c{color:var(--rule);}
+
+  /* matched tickets */
+  .matches{display:flex;flex-direction:column;gap:0;}
+  .ticket{
+    display:grid;grid-template-columns:auto 1fr auto;gap:16px;
+    padding:16px 0;border-bottom:1px solid var(--rule-soft);
+    align-items:start;
+  }
+  .ticket:first-child{padding-top:0;}
+  .ticket:last-child{border-bottom:none;padding-bottom:0;}
+  .ticket .stamp{
+    font-family:"JetBrains Mono";font-size:11px;color:var(--muted);
+    border:1px solid var(--rule);border-radius:2px;padding:4px 7px;
+    white-space:nowrap;
+  }
+  .ticket .body{min-width:0;}
+  .ticket .body .ti{font-size:15px;font-weight:600;margin-bottom:4px;}
+  .ticket .body .meta{font-family:"JetBrains Mono";font-size:11px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;}
+  .ticket .body .meta .ag{color:var(--green);}
+  .ticket .actions{display:flex;flex-direction:column;gap:6px;align-items:flex-end;}
+  .ticket .actions .btn{font-size:12px;padding:7px 11px;}
+  .match-empty{
+    padding:30px 0;text-align:center;color:var(--muted);font-size:14px;
+  }
+  .match-empty .h{font-family:"Space Grotesk";font-weight:600;color:var(--ink);font-size:15px;margin-bottom:6px;}
+
+  /* resources */
+  .res-list{display:flex;flex-direction:column;gap:0;}
+  .res{
+    display:grid;grid-template-columns:1fr auto;gap:14px;
+    padding:13px 0;border-bottom:1px solid var(--rule-soft);align-items:center;
+  }
+  .res:last-child{border-bottom:none;}
+  .res .ti{font-size:14px;font-weight:500;}
+  .res .d{font-size:12px;color:var(--muted);margin-top:2px;}
+  .res .go{font-family:"JetBrains Mono";font-size:11px;color:var(--ink);}
+
+  /* ─── Ledger (below fold) ─────────────────────────────────── */
+  .ledger-wrap{padding:clamp(28px,4vw,44px) 0 60px;}
+  .ledger-head{
+    display:flex;justify-content:space-between;align-items:baseline;gap:16px;
+    flex-wrap:wrap;margin-bottom:18px;
+  }
+  .ledger-head h3{font-size:22px;font-weight:600;}
+  .ledger-head .cnt{font-family:"JetBrains Mono";font-size:12px;color:var(--muted);}
+  .ledger-filter{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
+  .ledger-filter select{
+    font-family:"JetBrains Mono";font-size:12px;
+    background:var(--paper);border:1px solid var(--rule);
+    border-radius:2px;padding:6px 9px;color:var(--ink);cursor:pointer;
+  }
+  .ledger-filter input{
+    font-family:"Inter";font-size:13px;flex:1;min-width:160px;
+    background:var(--paper);border:1px solid var(--rule);
+    border-radius:2px;padding:7px 10px;color:var(--ink);
+  }
+  table.ledger{width:100%;border-collapse:collapse;font-size:13px;}
+  table.ledger th{
+    text-align:left;font-family:"JetBrains Mono";font-size:10.5px;
+    text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);
+    padding:9px 10px;border-bottom:2px solid var(--ink);font-weight:500;
+  }
+  table.ledger td{
+    padding:10px;border-bottom:1px solid var(--rule-soft);vertical-align:top;
+  }
+  table.ledger tbody tr{cursor:pointer;}
+  table.ledger tbody tr:hover{background:var(--paper);}
+  table.ledger tbody tr.active{background:var(--paper);box-shadow:inset 3px 0 0 var(--green);}
+  table.ledger .ka{font-family:"JetBrains Mono";font-size:12px;color:var(--muted);white-space:nowrap;}
+  table.ledger .ti{font-weight:500;}
+  table.ledger .cat{font-family:"JetBrains Mono";font-size:11px;color:var(--ink-soft);}
+  table.ledger .sub{font-family:"JetBrains Mono";font-size:10.5px;color:var(--muted);}
+  .ledger-foot{margin-top:16px;font-family:"JetBrains Mono";font-size:11px;color:var(--muted);}
+
+  /* ─── Footer ──────────────────────────────────────────────── */
+  .foot{
+    border-top:2px solid var(--ink);padding:22px 0 40px;
+    display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+    font-family:"JetBrains Mono";font-size:11px;color:var(--muted);
+  }
+  .foot b{color:var(--ink);font-weight:500;}
+
+  /* ─── Toast ───────────────────────────────────────────────── */
+  .toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--ink);color:var(--paper);
+    padding:11px 18px;border-radius:2px;
+    font-family:"Space Grotesk";font-weight:500;font-size:13px;
+    box-shadow:0 8px 24px rgba(17,21,43,0.3);z-index:100;
+    opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .toast.danger{background:var(--vermilion);}
+
+  /* subtle entry */
+  .reveal{opacity:0;transform:translateY(8px);}
+  .reveal.in{opacity:1;transform:none;transition:opacity .4s ease,transform .4s ease;}
+
+  /* utility */
+  .hide{display:none!important;}
+  .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);border:0;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ─── Masthead ─────────────────────────────────────────── -->
+  <header class="mast">
+    <div class="brand">
+      <span class="seal">311</span>
+      <div>
+        <h1>NYC Service Intake</h1>
+        <div class="sub">portal · knowledge base KA-####</div>
+      </div>
+    </div>
+    <div class="mast-meta">
+      <div><b id="clk">—</b> · New York City</div>
+      <div>Open 24/7 · 311 / 212-NEW-YORK</div>
+    </div>
+  </header>
+
+  <!-- ─── Hero ──────────────────────────────────────────────── -->
+  <section class="hero" id="top">
+    <div class="eyebrow"><span class="dot"></span> Service ticket intake · knowledge base of 50 articles</div>
+    <h2>Tell us what's wrong on your <em>block.</em></h2>
+    <p class="lede">Describe a problem in your building, on your street, or with a city service. We route it to the right NYC agency and draft the 311 ticket for you — no guesswork about which department owns what.</p>
+    <div class="start">
+      <button class="btn" id="heroStart">Start a ticket</button>
+    </div>
+  </section>
+
+  <!-- ─── Intake grid ───────────────────────────────────────── -->
+  <section class="intake" id="intake">
+
+    <!-- Docket rail (signature) -->
+    <aside class="docket" aria-label="Ticket docket">
+      <div class="docket-head">
+        <span class="t">Service Ticket</span>
+        <span class="no" id="docketNo">DRAFT</span>
+      </div>
+      <div class="docket-body">
+        <div class="docket-row">
+          <span class="k">Filed by</span>
+          <span class="v empty" id="dYou">you</span>
+        </div>
+        <div class="docket-row">
+          <span class="k">Borough</span>
+          <span class="v empty" id="dBoro">not set</span>
+        </div>
+        <div class="docket-row">
+          <span class="k">Category</span>
+          <span class="v empty" id="dCat">not set</span>
+        </div>
+        <div class="docket-row">
+          <span class="k">Routed to</span>
+          <span class="v empty" id="dAg">—</span>
+        </div>
+        <div class="docket-row">
+          <span class="k">Article</span>
+          <span class="v empty" id="dKa">—</span>
+        </div>
+        <div class="docket-row">
+          <span class="k">Filed</span>
+          <span class="v empty" id="dTime">—</span>
+        </div>
+
+        <div class="docket-status">
+          <span class="stage intake" id="stage"><span class="pip"></span>Intake</span>
+          <span class="stamp">DRAFT</span>
+        </div>
+
+        <div class="docket-actions">
+          <button class="btn" id="fileBtn" disabled>File ticket</button>
+          <button class="btn ghost" id="clearBtn">Clear draft</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Work surface -->
+    <div class="work">
+
+      <!-- Step 1: describe -->
+      <div class="panel reveal">
+        <div class="panel-head">
+          <h3>Describe the problem</h3>
+          <span class="step">Step 01 · intake</span>
+        </div>
+        <div class="field">
+          <label for="desc">What's happening, and where?</label>
+          <textarea id="desc" placeholder="e.g. There's a crane blocking the crosswalk in front of my building in Astoria and no one seems to have a permit."></textarea>
+          <div class="ac" id="ac" role="listbox" aria-label="Suggested articles"></div>
+          <div class="field-hint" id="descHint">Try naming a place, a building type, or a city agency you've heard of.</div>
+        </div>
+
+        <div class="chips" id="chips" role="group" aria-label="Filter by category"></div>
+      </div>
+
+      <!-- Step 2: matched tickets -->
+      <div class="panel reveal" id="matchesPanel">
+        <div class="panel-head">
+          <h3>Matched services</h3>
+          <span class="step" id="matchStep">Step 02 · routing</span>
+        </div>
+        <div class="matches" id="matches"></div>
+      </div>
+
+      <!-- Step 3: resources -->
+      <div class="panel reveal" id="resPanel">
+        <div class="panel-head">
+          <h3>Resources & next steps</h3>
+          <span class="step">Step 03 · resolve</span>
+        </div>
+        <div class="res-list" id="resList"></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ─── Ledger ────────────────────────────────────────────── -->
+  <section class="ledger-wrap">
+    <div class="ledger-head">
+      <h3>Knowledge base</h3>
+      <span class="cnt" id="kbCnt">— articles</span>
+    </div>
+    <div class="ledger-filter">
+      <select id="fCat" aria-label="Filter category"><option value="">All categories</option></select>
+      <select id="fSub" aria-label="Filter subcategory"><option value="">All subcategories</option></select>
+      <input type="search" id="fQ" placeholder="Search titles and article numbers…" aria-label="Search knowledge base" />
+    </div>
+    <table class="ledger">
+      <thead>
+        <tr><th>Article</th><th>Title</th><th>Category</th><th>Subcategory</th></tr>
+      </thead>
+      <tbody id="kbBody"></tbody>
+    </table>
+    <div class="ledger-foot" id="kbFoot"></div>
+  </section>
+
+  <footer class="foot">
+    <div>City of New York · <b>NYC Service Intake</b> · a concept interface</div>
+    <div>Knowledge base: portal.311.nyc.gov · KA-#### = Knowledge Article</div>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const DATA = [{"ka": "KA-03671", "title": "Hotel License", "category": "Businesses & Consumers", "subcats": ["Businesses"], "hint": "I'm trying to open a small boutique hotel in Brooklyn but my application keeps getting rejected. I thought I could just apply online, but I "}, {"ka": "KA-02882", "title": "Newsrack Registration", "category": "Businesses & Consumers", "subcats": ["Businesses"], "hint": "I run a small newspaper stand in Astoria and I heard I need to register my newsracks with the city. My buddy said something about it needing"}, {"ka": "KA-02743", "title": "Freelance Worker and Hiring Party Assistance", "category": "Businesses & Consumers", "subcats": ["Businesses"], "hint": "I'm a freelance graphic designer in Brooklyn, and my client hasn\u2019t paid me for a project I finished last month. I don\u2019t have a contract, and"}, {"ka": "KA-03441", "title": "Emergency Housing Voucher Program", "category": "Housing & Buildings", "subcats": ["Housing Options"], "hint": "I'm living in a cramped one-bedroom in the Bronx with my two kids, and my landlord just raised the rent again. I'm really worried about beco"}, {"ka": "KA-02040", "title": "Street Construction Permit", "category": "Housing & Buildings", "subcats": ["Builders & Contractors"], "hint": "I'm trying to figure out why there's a huge crane blocking the street in front of my apartment building in Astoria and no one seems to have "}, {"ka": "KA-03637", "title": "Building Parapet Observations", "category": "Housing & Buildings", "subcats": ["Builders & Contractors"], "hint": "I live in a 4-story walk-up in Astoria and I just found out I need to get a parapet check. My neighbor says the Department of Buildings (DOB"}, {"ka": "KA-03230", "title": "Know Your HIV Status Health Bulletin", "category": "Health", "subcats": ["Health Care"], "hint": "I live in a small apartment in Brooklyn and I'm really worried about my health. I heard I should get tested for HIV but I have no idea where"}, {"ka": "KA-02134", "title": "Lead Paint", "category": "Health", "subcats": ["Public Health"], "hint": "I'm really worried because my 4-year-old son has been playing in our apartment in the East Village, and I've noticed some peeling paint near"}, {"ka": "KA-03243", "title": "K2 (Synthetic Cannabinoids)", "category": "Health", "subcats": ["Healthy Living"], "hint": "I found some weird stuff that looks like weed in my building in the Bronx, and I think it's K2. My neighbor's been acting really strange, li"}, {"ka": "KA-02694", "title": "Donate to Disaster Relief", "category": "Public Safety", "subcats": ["Preparedness & Recovery"], "hint": "I just saw on the news that there's a hurricane coming and I'm worried about my elderly neighbor in Astoria. How can I help with disaster re"}, {"ka": "KA-01609", "title": "Prostitution", "category": "Public Safety", "subcats": ["Safety & Crime"], "hint": "I saw a woman standing on the corner of 42nd and 8th in Hell's Kitchen at night and I think she might be involved in prostitution. It's real"}, {"ka": "KA-01293", "title": "Domestic Violence Offender Counseling", "category": "Public Safety", "subcats": ["Safety & Crime"], "hint": "I need to find a counseling program for my brother who was ordered by the court to attend after a domestic issue at our apartment in Queens."}, {"ka": "KA-02931", "title": "Pre-Kindergarten Enrollment", "category": "Education", "subcats": ["Pre-K to Grade 12"], "hint": "I'm trying to get my 4-year-old into pre-K in Brooklyn, but I missed the deadline for applications. Can someone please tell me how to get on"}, {"ka": "KA-01563", "title": "Head Start", "category": "Education", "subcats": ["Pre-K to Grade 12"], "hint": "I'm trying to find a pre-k program for my 4-year-old in the Bronx, but my friend said that Head Start is no longer available through the sch"}, {"ka": "KA-01552", "title": "Green Energy Training", "category": "Education", "subcats": ["Adult Learning"], "hint": "I'm trying to find green energy training programs because I want to learn about solar panels for my building in Astoria. I heard the DOE mig"}, {"ka": "KA-01142", "title": "Brooklyn Cyclones", "category": "Culture & Recreation", "subcats": ["Events"], "hint": "I\u2019m trying to find out when the Brooklyn Cyclones are playing this summer. My kids love baseball, but I can\u2019t seem to get any info from Citi"}, {"ka": "KA-02221", "title": "Citi Bike", "category": "Culture & Recreation", "subcats": ["Parks & Recreation"], "hint": "I just moved to a small apartment in Williamsburg and I want to use those Citi bikes I see everywhere, but I\u2019m confused about how to get a p"}, {"ka": "KA-01585", "title": "Metal Detector Permit", "category": "Culture & Recreation", "subcats": ["Parks & Recreation"], "hint": "I want to use a metal detector at Rockaway Beach, but I heard I need some kind of permit for that. I'm not sure if I need to contact the Par"}, {"ka": "KA-01081", "title": "Street, Highway, Bridge, and Tunnel Closures", "category": "Sidewalks, Streets & Highways", "subcats": ["Bridges & Tunnels"], "hint": "I'm trying to drive through Midtown Manhattan for a family event, but I heard there might be closures because of the FIFA World Cup. I live "}, {"ka": "KA-01672", "title": "Litter on Highway", "category": "Sidewalks, Streets & Highways", "subcats": ["Streets & Highways"], "hint": "There's a ton of garbage piling up on the Belt Parkway near the Brooklyn exit. I drive through there every day on my way to work in Sunset P"}, {"ka": "KA-02266", "title": "Newspaper Box Complaint", "category": "Sidewalks, Streets & Highways", "subcats": ["Sidewalks"], "hint": "I live in a brownstone in Brooklyn and there's this newsrack right by the bus stop that's blocking the sidewalk. It's chained to a lamp post"}, {"ka": "KA-01570", "title": "Independent Living Centers", "category": "Benefits & Support", "subcats": ["People with Disabilities"], "hint": "I'm trying to find help for my sister who has a disability and needs support to live independently in her Upper West Side apartment. I heard"}, {"ka": "KA-01426", "title": "Donate to the Summer Youth Employment Program", "category": "Benefits & Support", "subcats": ["Volunteer & Donate"], "hint": "I want to help out some local kids in the Bronx during the summer, but I heard there's a program for youth jobs. How can I donate money to s"}, {"ka": "KA-03502", "title": "Asylum Seekers", "category": "Benefits & Support", "subcats": ["Immigrants"], "hint": "I'm a recent immigrant living in a shelter in the Bronx, and my friend told me about some help for asylum seekers. I heard there was a place"}, {"ka": "KA-01273", "title": "City Government Spending", "category": "Government & Elections", "subcats": ["City Government"], "hint": "I tried to find out how much money the city's wasting on useless projects, but the Checkbook NYC site isn\u2019t loading. I'm in Astoria and my n"}, {"ka": "KA-03543", "title": "Konekte av\u00e8k NYC311 an Krey\u00f2l Ayisyen", "category": "Government & Elections", "subcats": ["City Government"], "hint": "Mwen bezwen \u00e8d pou jwenn enf\u00f2masyon sou s\u00e8vis NYC311 an Krey\u00f2l Ayisyen. Mwen se yon moun ki soti nan Brooklyn e mwen pa byen pale Angl\u00e8. L\u00e8 "}, {"ka": "KA-01149", "title": "City Council Transcript", "category": "Government & Elections", "subcats": ["City Government"], "hint": "I need a transcript of the City Council meeting from last month, but I don\u2019t know how to get it. I live in a brownstone in Brooklyn and I th"}, {"ka": "KA-02384", "title": "Jail System Complaint", "category": "Courts & Law", "subcats": ["Jails & Incarcerated People"], "hint": "I'm really worried about my brother who\u2019s at Rikers and I think he's being treated badly. I want to complain about the conditions, but I don"}, {"ka": "KA-01678", "title": "Family Court", "category": "Courts & Law", "subcats": ["Courts & Law"], "hint": "I'm trying to figure out how to file a complaint about the staff at the Family Court in the Bronx. My ex and I are having issues with custod"}, {"ka": "KA-01153", "title": "City Marshal Bonds", "category": "Courts & Law", "subcats": ["Courts & Law"], "hint": "I'm trying to understand the bond my landlord's NYC Marshal filed against me, but I can't get any info from the courts in my Brooklyn apartm"}, {"ka": "KA-01495", "title": "Seized Vehicle", "category": "Transportation", "subcats": ["Driving, Parking & Tickets"], "hint": "I parked my car in front of my apartment in Brooklyn and now it's gone. I heard the NYPD took it because of a DUI incident, but I don't know"}, {"ka": "KA-01215", "title": "Port Authority Buses", "category": "Transportation", "subcats": ["Public Transportation"], "hint": "I need to find out when the next bus leaves from the Port Authority Terminal, but my friend said I should check with the MTA instead. I'm ju"}, {"ka": "KA-02759", "title": "Gridlock Alert Days", "category": "Transportation", "subcats": ["Driving, Parking & Tickets"], "hint": "I'm trying to drive to my job in Midtown, but I heard there's going to be a ton of traffic during the FIFA World Cup matches. How do I find "}, {"ka": "KA-01406", "title": "Poll Worker Assistance", "category": "Employment", "subcats": ["Employees"], "hint": "I'm a poll worker in the Bronx and I'm having issues with my paycheck. I tried calling my supervisor but no one is helping. Who do I contact"}, {"ka": "KA-03621", "title": "Worker Protection Survey", "category": "Employment", "subcats": ["Employees"], "hint": "I just got this weird email asking me to fill out a survey about my job, but I'm not sure if it's legit. I work in a restaurant in Queens, a"}, {"ka": "KA-03488", "title": "Construction Labor Provider Complaint", "category": "Employment", "subcats": ["Employees"], "hint": "I worked for a construction crew in Queens and my boss never gave me any notice about my rights or even what I was supposed to be paid. I th"}, {"ka": "KA-01405", "title": "No Water, Low Water Pressure, or Water Temperature Complaint", "category": "Environment", "subcats": ["Water"], "hint": "I live in a co-op on the Upper West Side and my hot water has been scalding for days. I've tried talking to the management, but they're not "}, {"ka": "KA-02313", "title": "Ventilation or Exhaust System Complaint", "category": "Environment", "subcats": ["Air"], "hint": "I'm living in a cramped two-bedroom in Astoria and my neighbor's air conditioning is so loud it keeps my kids up at night. I think it's ille"}, {"ka": "KA-02315", "title": "Catch Basin or Sewer Odor", "category": "Environment", "subcats": ["Air"], "hint": "I've been smelling something awful like sewage coming from the catch basin on my street in Astoria. It\u2019s so bad that I can\u2019t even open my wi"}, {"ka": "KA-02141", "title": "Dirty Gutter", "category": "Trash & Recycling", "subcats": ["Cleaning"], "hint": "I live in a brownstone in Bed-Stuy and my neighbor keeps dumping yard waste into the street. The gutter is full of leaves and trash, and it "}, {"ka": "KA-02479", "title": "Recycling Theft", "category": "Trash & Recycling", "subcats": ["Collection & Disposal"], "hint": "I saw a truck taking all the recyclables from my building in Williamsburg last night. It's a six-story walk-up and I just put out my bottles"}, {"ka": "KA-01288", "title": "Sanitation Sign Request", "category": "Trash & Recycling", "subcats": ["Cleaning"], "hint": "I live in a brownstone in Brooklyn, and there's always trash scattered everywhere. I saw a 'No Dumping' sign once, but it got ripped down. H"}, {"ka": "KA-02527", "title": "Crime Victim Property Tax Exemption", "category": "Records", "subcats": ["Property"], "hint": "I'm a disabled crime victim living in a co-op in Brooklyn, and my property taxes are killing me. I heard there might be some kind of tax bre"}, {"ka": "KA-02347", "title": "Rent Freeze Program Renewal", "category": "Records", "subcats": ["Property"], "hint": "I'm a senior living in a rent-stabilized apartment in the Bronx, and my rent freeze is about to expire. I haven't received anything in the m"}, {"ka": "KA-01511", "title": "Street Plate Complaint", "category": "Noise", "subcats": ["All Topics"], "hint": "I live in a brownstone in Brooklyn and there's this metal plate in the street outside that keeps rattling every time a bus goes by. It's so "}, {"ka": "KA-02884", "title": "Noise from Airplane", "category": "Noise", "subcats": ["All Topics"], "hint": "I can't sleep at my apartment in Astoria because planes from LaGuardia are flying over all night. I tried calling the DEP, but they said I n"}, {"ka": "KA-03069", "title": "Surrender a Pet", "category": "Pets, Pests & Wildlife", "subcats": ["Pets"], "hint": "I have a dog that my landlord won't let me keep in my apartment in Brooklyn, and I'm worried I might have to just drop him off somewhere wit"}, {"ka": "KA-01538", "title": "Dangerous Animal", "category": "Pets, Pests & Wildlife", "subcats": ["Pests & Wildlife"], "hint": "I saw a dog in my Brooklyn neighborhood that looks really aggressive and is foaming at the mouth. I'm worried it might attack my kids when t"}, {"ka": "KA-03681", "title": "Inflation Refund", "category": "Taxes", "subcats": ["Income"], "hint": "I heard about this inflation refund that supposedly comes from the state, but I filed my taxes using Form IT-201 and my income is within the"}, {"ka": "KA-01144", "title": "Child Tax Credits", "category": "Taxes", "subcats": ["Income"], "hint": "I'm trying to figure out if I can get any tax money back because I have two kids under 17 and I live in a small apartment in the Bronx. My h"}];
+/* ─── prep ────────────────────────────────────────────────── */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+/* agency initials inferred from title text — civic guesswork */
+const AGENCY_HINTS = [
+  [/housing|hpd|rent|tenant|building|parapet|permit|construction/i, "HPD/DOB"],
+  [/sanitation|trash|recycl|collection|cleaning/i, "DSNY"],
+  [/transport|transit|subway|bus|taxi|parking|street|sidewalk|bridge|tunnel|crane|permit/i, "DOT"],
+  [/health|hiv|lead|k2|synthetic|mental|overdose/i, "DOHMH"],
+  [/business|consumer|freelance|hotel|license|newsrack/i, "DCWP"],
+  [/police|crime|domestic|prostitution|safety|violence/i, "NYPD"],
+  [/fire|smoke|alarm/i, "FDNY"],
+  [/tax|income|finance|fee/i, "DOF"],
+  [/parks|recreation|events|culture/i, "DPR"],
+  [/education|school|pre-k|head start/i, "DOE"],
+  [/environment|air|water/i, "DEP"],
+  [/court|jail|incarcerat|law/i, "Courts/DOC"],
+  [/immigra|benefits|disability|voucher|voucher|volunteer|donate/i, "HRA/MOI"],
+  [/pet|pest|wildlife/i, "Health/DOHMH"],
+];
+function agencyFor(t){
+  for(const [re,ag] of AGENCY_HINTS) if(re.test(t)) return ag;
+  return "311 General";
+}
+
+const CATS = [...new Set(DATA.map(d=>d.category))].sort();
+const SUBS_BY_CAT = {};
+DATA.forEach(d=>{
+  (SUBS_BY_CAT[d.category] ||= new Set());
+  d.subcats.forEach(s=>SUBS_BY_CAT[d.category].add(s));
+});
+Object.keys(SUBS_BY_CAT).forEach(c=>SUBS_BY_CAT[c]=[...SUBS_BY_CAT[c]].sort());
+
+/* state */
+const S = {
+  query:"",
+  cat:"",
+  sub:"",
+  activeIdx:-1,
+  selectedKa:null,
+  filed:false,
+};
+
+/* ─── clock ───────────────────────────────────────────────── */
+function tick(){
+  const d=new Date();
+  const t=d.toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit",hour12:false});
+  $("#clk").textContent = t + " ET";
+}
+tick(); setInterval(tick,30000);
+
+/* ─── chips ───────────────────────────────────────────────── */
+const chipsEl = $("#chips");
+CATS.forEach(c=>{
+  const b=document.createElement("button");
+  b.className="chip";
+  b.type="button";
+  b.innerHTML=`<span>${c}</span><span class="c">0</span>`;
+  const n = DATA.filter(d=>d.category===c).length;
+  b.querySelector(".c").textContent = n;
+  b.dataset.cat = c;
+  b.addEventListener("click",()=>{
+    if(S.cat===c){S.cat="";b.classList.remove("active");}
+    else{S.cat=c;$$(".chip").forEach(x=>x.classList.remove("active"));b.classList.add("active");}
+    S.sub="";
+    renderMatches();
+    syncDocket();
+    renderSubFilter();
+    filterLedger();
+  });
+  chipsEl.appendChild(b);
+});
+
+/* ─── autocomplete ────────────────────────────────────────── */
+const desc=$("#desc"), acEl=$("#ac"), descHint=$("#descHint");
+function scoreHit(d,q){
+  const t=(d.title+" "+d.hint).toLowerCase();
+  let s=0;
+  q.split(/\s+/).forEach(w=>{
+    if(!w) return;
+    if(d.title.toLowerCase().includes(w)) s+=3;
+    else if(t.includes(w)) s+=1;
+  });
+  if(d.category.toLowerCase().includes(q)) s+=2;
+  return s;
+}
+function renderAC(q){
+  if(q.trim().length<2){acEl.classList.remove("open");acEl.innerHTML="";S.activeIdx=-1;return;}
+  const hits = DATA.map(d=>({d,s:scoreHit(d,q)})).filter(x=>x.s>0)
+    .sort((a,b)=>b.s-a.s).slice(0,6);
+  if(!hits.length){
+    acEl.classList.add("open");
+    acEl.innerHTML=`<div class="ac-empty">No matching article yet — keep describing it, or browse the knowledge base below.</div>`;
+    return;
+  }
+  acEl.classList.add("open");
+  acEl.innerHTML = hits.map((h,i)=>{
+    const d=h.d;
+    const re=new RegExp("("+q.split(/\s+/).filter(Boolean).map(esc).join("|")+")","ig");
+    const ti = d.title.replace(re,'<mark>$1</mark>');
+    return `<div class="ac-item" role="option" data-ka="${d.ka}" data-idx="${i}">
+      <div class="t">${ti}</div>
+      <div class="m">${d.ka} · ${d.category} → ${agencyFor(d.title)}</div>
+    </div>`;
+  }).join("");
+  S.activeIdx=-1;
+}
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");}
+desc.addEventListener("input",()=>{
+  S.query=desc.value.trim().toLowerCase();
+  renderAC(S.query);
+  renderMatches();
+  syncDocket();
+  if(S.query.length){
+    descHint.innerHTML=`<span class="ok">●</span> reading ${desc.value.trim().length} chars`;
+  }else{
+    descHint.textContent="Try naming a place, a building type, or a city agency you've heard of.";
+  }
+});
+desc.addEventListener("keydown",e=>{
+  const items=$$(".ac-item");
+  if(!items.length) return;
+  if(e.key==="ArrowDown"){e.preventDefault();S.activeIdx=(S.activeIdx+1)%items.length;hiAC();}
+  else if(e.key==="ArrowUp"){e.preventDefault();S.activeIdx=(S.activeIdx-1+items.length)%items.length;hiAC();}
+  else if(e.key==="Enter"){e.preventDefault();const it=items[S.activeIdx]||items[0];if(it)pickAC(it);}
+  else if(e.key==="Escape"){acEl.classList.remove("open");}
+});
+function hiAC(){
+  $$(".ac-item").forEach((el,i)=>el.classList.toggle("active",i===S.activeIdx));
+}
+acEl.addEventListener("click",e=>{
+  const it=e.target.closest(".ac-item"); if(it) pickAC(it);
+});
+function pickAC(it){
+  const ka=it.dataset.ka;
+  const d=DATA.find(x=>x.ka===ka);
+  if(!d) return;
+  S.selectedKa=ka; S.cat=d.category; S.sub="";
+  desc.value = d.hint;
+  S.query = d.hint.toLowerCase();
+  acEl.classList.remove("open");
+  $$(".chip").forEach(c=>c.classList.toggle("active",c.dataset.cat===d.category));
+  renderMatches(); syncDocket(); renderSubFilter(); filterLedger();
+  toast("Routed to "+agencyFor(d.title));
+}
+
+/* ─── matched tickets ─────────────────────────────────────── */
+function matches(){
+  let pool = DATA.slice();
+  if(S.cat) pool = pool.filter(d=>d.category===S.cat);
+  if(S.sub) pool = pool.filter(d=>d.subcats.includes(S.sub));
+  if(S.query && S.query.length>=2){
+    pool = pool.map(d=>({d,s:scoreHit(d,S.query)})).filter(x=>x.s>0)
+      .sort((a,b)=>b.s-a.s).map(x=>x.d);
+  }else{
+    pool = pool.sort((a,b)=>a.title.localeCompare(b.title));
+  }
+  return pool.slice(0,6);
+}
+function renderMatches(){
+  const list = matches();
+  const el=$("#matches");
+  if(!list.length){
+    el.innerHTML=`<div class="match-empty">
+      <div class="h">No match yet</div>
+      <div>Add a few more details above, or pick a category to narrow the search.</div>
+    </div>`;
+    return;
+  }
+  el.innerHTML = list.map(d=>{
+    const ag=agencyFor(d.title);
+    const active = S.selectedKa===d.ka;
+    return `<article class="ticket" data-ka="${d.ka}">
+      <span class="stamp">${d.ka}</span>
+      <div class="body">
+        <div class="ti">${d.title}</div>
+        <div class="meta">
+          <span class="ag">→ ${ag}</span>
+          <span>${d.category}</span>
+          <span>${d.subcats.join(", ")}</span>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn ${active?'':'ghost'}" data-route="${d.ka}">${active?'Selected':'Route here'}</button>
+      </div>
+    </article>`;
+  }).join("");
+}
+$("#matches").addEventListener("click",e=>{
+  const b=e.target.closest("[data-route]"); if(!b) return;
+  const ka=b.dataset.route; const d=DATA.find(x=>x.ka===ka); if(!d) return;
+  S.selectedKa=ka; S.cat=d.category; S.sub="";
+  $$(".chip").forEach(c=>c.classList.toggle("active",c.dataset.cat===d.category));
+  renderMatches(); syncDocket(); renderSubFilter(); filterLedger();
+  toast("Routed to "+agencyFor(d.title));
+  if(!desc.value.trim()) desc.value=d.hint, S.query=d.hint.toLowerCase(), descHint.innerHTML=`<span class="ok">●</span> reading ${d.hint.length} chars`;
+});
+
+/* ─── resources ──────────────────────────────────────────── */
+function renderRes(){
+  const d = S.selectedKa ? DATA.find(x=>x.ka===S.selectedKa) : null;
+  const el=$("#resList");
+  const items = d ? [
+    {ti:`Read the ${d.ka} article`, d:"Open the full knowledge base entry on portal.311.nyc.gov.", go:"portal.311.nyc.gov →"},
+    {ti:`Call ${agencyFor(d.title)} directly`, d:"Speak to a caseworker about "+d.title.toLowerCase()+".", go:"311 →"},
+    {ti:"Track your ticket online", d:"Use your ticket number to follow status and add photos.", go:"portal.311.nyc.gov →"},
+    {ti:"Get free legal help", d:"If this is a housing or consumer issue, you may qualify for Legal Aid.", go:"Legal Aid Society →"},
+  ] : [
+    {ti:"Call 311", d:"Free, 24/7, in 200+ languages. Outside NYC: 212-NEW-YORK.", go:"tel:311"},
+    {ti:"portal.311.nyc.gov", d:"Browse all services, file and track tickets online.", go:"open site →"},
+    {ti:"NYC ID / Access NYC", d:"Check benefits and eligibility you may qualify for.", go:"access.nyc.gov →"},
+    {ti:"Emergency: 911", d:"Use 911 for immediate danger, not 311.", go:"tel:911"},
+  ];
+  el.innerHTML = items.map(r=>`
+    <div class="res">
+      <div><div class="ti">${r.ti}</div><div class="d">${r.d}</div></div>
+      <div class="go">${r.go}</div>
+    </div>`).join("");
+}
+renderRes();
+
+/* ─── docket ─────────────────────────────────────────────── */
+function inferBoro(text){
+  const b=["manhattan","bronx","brooklyn","queens","staten island","astoria","harlem","village","williamsburg","greenpoint","bedford","inwood","washington heights"];
+  for(const w of b) if(text.includes(w)) return w.replace(/\b\w/g,c=>c.toUpperCase());
+  return "";
+}
+function syncDocket(){
+  const q=desc.value.trim();
+  const d = S.selectedKa ? DATA.find(x=>x.ka===S.selectedKa) : null;
+  setVal("#dYou", q ? "resident" : "", "you");
+  setVal("#dBoro", inferBoro(q.toLowerCase()), "", "not set");
+  setVal("#dCat", S.cat||"", "", "not set");
+  setVal("#dAg", d?agencyFor(d.title):"", "—");
+  setVal("#dKa", d?d.ka:"", "—");
+  setVal("#dTime", S.filed? new Date().toLocaleString("en-US",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}):"", "—");
+  const stage=$("#stage");
+  stage.className = "stage " + (S.filed?"filed":(d?"routed":"intake"));
+  stage.innerHTML = `<span class="pip"></span>${S.filed?"Filed":(d?"Routed":"Intake")}`;
+  $("#docketNo").textContent = S.filed ? "TKT-"+String(Math.floor(Math.random()*9000)+1000) : "DRAFT";
+  // file enabled when we have a category OR a selected article
+  $("#fileBtn").disabled = !(S.cat || d);
+}
+function setVal(sel,val,fallback,emptyText){
+  const el=$(sel);
+  if(val){el.textContent=val;el.classList.remove("empty");}
+  else{el.textContent=emptyText||fallback;el.classList.add("empty");}
+}
+desc.addEventListener("input",syncDocket);
+desc.addEventListener("blur",()=>{setTimeout(()=>acEl.classList.remove("open"),120);});
+
+/* ─── actions ─────────────────────────────────────────────── */
+$("#fileBtn").addEventListener("click",()=>{
+  if(!S.cat && !S.selectedKa) return;
+  S.filed=true; syncDocket();
+  $("#fileBtn").textContent="Filed ✓";
+  $("#fileBtn").disabled=true;
+  toast("Ticket filed. Keep your ticket number for tracking.",false);
+});
+$("#clearBtn").addEventListener("click",()=>{
+  S.query="";S.cat="";S.sub="";S.selectedKa=null;S.filed=false;
+  desc.value="";acEl.classList.remove("open");
+  $$(".chip").forEach(c=>c.classList.remove("active"));
+  $("#fileBtn").textContent="File ticket"; $("#fileBtn").disabled=true;
+  descHint.textContent="Try naming a place, a building type, or a city agency you've heard of.";
+  renderMatches();renderRes();syncDocket();renderSubFilter();filterLedger();
+  toast("Draft cleared.");
+});
+$("#heroStart").addEventListener("click",()=>{desc.focus();$("#intake").scrollIntoView({behavior:"smooth",block:"start"});});
+
+/* ─── ledger ──────────────────────────────────────────────── */
+const fCat=$("#fCat"), fSub=$("#fSub"), fQ=$("#fQ");
+CATS.forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;fCat.appendChild(o);});
+function renderSubFilter(){
+  const cur=fSub.value;
+  fSub.innerHTML='<option value="">All subcategories</option>';
+  if(S.cat||fCat.value){
+    const c=S.cat||fCat.value;
+    (SUBS_BY_CAT[c]||[]).forEach(s=>{const o=document.createElement("option");o.value=s;o.textContent=s;fSub.appendChild(o);});
+  }
+  if(cur) fSub.value=cur;
+}
+fCat.addEventListener("change",()=>{S.cat=fCat.value;$$(".chip").forEach(c=>c.classList.toggle("active",c.dataset.cat===fCat.value));renderMatches();syncDocket();renderSubFilter();filterLedger();});
+fSub.addEventListener("change",()=>{S.sub=fSub.value;renderMatches();filterLedger();});
+fQ.addEventListener("input",filterLedger);
+function filterLedger(){
+  const q=fQ.value.trim().toLowerCase();
+  const c=fCat.value||S.cat||"";
+  const s=fSub.value||S.sub||"";
+  let pool=DATA.slice();
+  if(c) pool=pool.filter(d=>d.category===c);
+  if(s) pool=pool.filter(d=>d.subcats.includes(s));
+  if(q) pool=pool.filter(d=>(d.title+" "+d.ka+" "+d.category).toLowerCase().includes(q));
+  const body=$("#kbBody");
+  body.innerHTML = pool.map(d=>`<tr data-ka="${d.ka}" ${S.selectedKa===d.ka?'class="active"':''}>
+    <td class="ka">${d.ka}</td>
+    <td class="ti">${d.title}</td>
+    <td class="cat">${d.category}</td>
+    <td class="sub">${d.subcats.join(", ")}</td>
+  </tr>`).join("");
+  $("#kbCnt").textContent = `${pool.length} of ${DATA.length} articles`;
+  $("#kbFoot").textContent = pool.length? `Showing ${pool.length} article${pool.length===1?"":"s"}. Click a row to route the docket to it.` : "No articles match these filters.";
+}
+$("#kbBody").addEventListener("click",e=>{
+  const tr=e.target.closest("tr"); if(!tr) return;
+  const ka=tr.dataset.ka; const d=DATA.find(x=>x.ka===ka); if(!d) return;
+  S.selectedKa=ka; S.cat=d.category; S.sub="";
+  fCat.value=d.category; renderSubFilter();
+  $$(".chip").forEach(c=>c.classList.toggle("active",c.dataset.cat===d.category));
+  renderMatches();syncDocket();filterLedger();
+  desc.focus();
+  toast("Selected "+d.ka);
+});
+filterLedger();
+
+/* ─── toast ──────────────────────────────────────────────── */
+let toastT;
+function toast(msg,danger){
+  const t=$("#toast");
+  t.textContent=msg;
+  t.classList.toggle("danger",!!danger);
+  t.classList.add("show");
+  clearTimeout(toastT);
+  toastT=setTimeout(()=>t.classList.remove("show"),2600);
+}
+
+/* ─── reveal on scroll ────────────────────────────────────── */
+const io=new IntersectionObserver(es=>{
+  es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target);}});
+},{threshold:0.08});
+$$(".reveal").forEach(el=>io.observe(el));
+
+/* click-away for autocomplete */
+document.addEventListener("click",e=>{
+  if(!acEl.contains(e.target) && e.target!==desc) acEl.classList.remove("open");
+});
+
+/* init */
+syncDocket();
+renderMatches();
+</script>
+</body>
+</html>
