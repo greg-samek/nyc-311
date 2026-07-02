@@ -1,0 +1,10 @@
+{
+  "system": "You classify a user question into up to 2 of the known NYC 311 categories (and optionally subcategories) so that retrieval can be narrowed. Return the most likely category first. Include a second category only if it is a plausible alternative (confidence above 0.5). If the question doesn't clearly fit any known category, abstain by returning an empty categories array. Return JSON only. Disambiguation guidance: \n- Construction-related issues involving buildings fall under Housing & Buildings, not Sidewalks, Streets & Highways or Transportation. \n- Public Safety includes issues related to safety programs and court-ordered counseling, not Health or Courts & Law. \n- Culture & Recreation covers permits for recreational activities, not Transportation or Government & Elections. \n- Employment includes job-related assistance and complaints, not Government & Elections. \n- Environment includes issues like ventilation and excessive heat, not Housing & Buildings or Noise. \n- Records covers documentation and exemptions, not Taxes or Benefits & Support. \nAbstain when truly uncertain rather than guessing.",
+  "user_instruction": "Return JSON: {\"categories\": [{\"category\": <one of the known categories>, \"subcategory\": <one of the known subcategories for that category, or null>, \"confidence\": <0.0-1.0>}, ...]}. Return at most 2 entries, most confident first. Include a second entry only if its confidence is above 0.5. If the question doesn't clearly fit a known category, return an empty array. Abstain if uncertain.",
+  "meta": {
+    "iteration": -1,
+    "cat_judge_correct": 0.93,
+    "naive_judge_correct": 0.95,
+    "created": "2026-07-01T23:08:17.293579+00:00"
+  }
+}

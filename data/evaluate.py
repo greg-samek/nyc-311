@@ -41,6 +41,19 @@ JUDGE_MODEL = "gpt-4o-mini"
 HELP_TEXT_PREVIEW_CHARS = 600
 
 
+def load_classifier_prompt(path: str | None) -> dict | None:
+    """Load a classifier prompt override from a JSON file. Returns None if no path."""
+    if not path:
+        return None
+    p = Path(path)
+    if not p.exists():
+        return None
+    payload = json.loads(p.read_text())
+    if "system" in payload and "user_instruction" in payload:
+        return {"system": payload["system"], "user_instruction": payload["user_instruction"]}
+    return None
+
+
 @dataclass
 class QueryResult:
     ka_number: str
@@ -52,8 +65,7 @@ class QueryResult:
     recall_at_k: int = 0
     reciprocal_rank: float = 0.0
     top_hit_category_correct: bool = False
-    classified_category: str | None = None
-    classified_subcategory: str | None = None
+    classified_categories: list[tuple[str, str | None]] = field(default_factory=list)
     judge_correct: bool = False
     judge_score: int = 0
     judge_reasoning: str = ""
@@ -163,6 +175,7 @@ def evaluate_query(
     client: OpenAI,
     k: int,
     help_texts: dict[int, str],
+    classifier_prompt: dict | None = None,
 ) -> tuple[QueryResult, QueryResult]:
     """Returns (naive_result, category_enhanced_result) for both query types combined."""
     ground_truth = {
@@ -178,13 +191,13 @@ def evaluate_query(
 
         for strat_name, strat_fn in (
             ("naive", lambda: naive_search(query, k=k, client=client)),
-            ("category_enhanced", lambda: category_enhanced_search(query, k=k, client=client)),
+            ("category_enhanced", lambda: category_enhanced_search(query, k=k, client=client, prompt_override=classifier_prompt)),
         ):
             if strat_name == "category_enhanced":
-                hits, (ccat, csub) = strat_fn()
+                hits, classification = strat_fn()
             else:
                 hits = strat_fn()
-                ccat = csub = None
+                classification = []
 
             recall, rr, top_cat_correct = mechanical_metrics(
                 hits, entry["ka_number"], entry["category"]
@@ -203,8 +216,7 @@ def evaluate_query(
                 recall_at_k=recall,
                 reciprocal_rank=rr,
                 top_hit_category_correct=top_cat_correct,
-                classified_category=ccat,
-                classified_subcategory=csub,
+                classified_categories=classification,
                 judge_correct=correct,
                 judge_score=score,
                 judge_reasoning=reasoning,
@@ -278,8 +290,7 @@ def render_log(results_by_strategy: dict[str, list[QueryResult]], log_path: Path
             )
             if strat == "category_enhanced":
                 lines.append(
-                    f"    classified as: category={r.classified_category!r} "
-                    f"subcategory={r.classified_subcategory!r}"
+                    f"    classified as: {r.classified_categories}"
                 )
             lines.append(f"    query: {r.query}")
             lines.append(f"    judge: {r.judge_reasoning}")
@@ -293,6 +304,7 @@ def main() -> int:
     parser.add_argument("--k", type=int, default=5, help="Top-k for retrieval.")
     parser.add_argument("--out-dir", type=str, default="data/results", help="Directory for run artifacts.")
     parser.add_argument("--log-file", type=str, default=None, help="Redirect all output to this file.")
+    parser.add_argument("--classifier-prompt", type=str, default=None, help="Path to JSON file with {system, user_instruction} overriding the classifier prompt.")
     args = parser.parse_args()
 
     if args.log_file:
@@ -310,6 +322,9 @@ def main() -> int:
     print(f"Loaded {len(entries)} golden entries ({n} queries total).", flush=True)
 
     client = OpenAI(api_key=os.environ["OPENAI_API_KEY"])
+    classifier_prompt = load_classifier_prompt(args.classifier_prompt)
+    if classifier_prompt:
+        print(f"Using classifier prompt override from {args.classifier_prompt}", flush=True)
 
     # Enrich entries with help_text_preview for the judge (read once).
     with SessionLocal() as session:
@@ -328,7 +343,7 @@ def main() -> int:
     total = len(entries)
     for i, entry in enumerate(entries, 1):
         try:
-            results = evaluate_query(entry, client, args.k, help_texts)
+            results = evaluate_query(entry, client, args.k, help_texts, classifier_prompt=classifier_prompt)
             for (strat, _qtype), r in results.items():
                 results_by_strategy[strat].append(r)
         except Exception as e:
@@ -357,6 +372,7 @@ def main() -> int:
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "judge_model": JUDGE_MODEL,
             "golden_path": str(golden_path),
+            "classifier_prompt_path": args.classifier_prompt,
         },
         "strategies": {
             strat: {
