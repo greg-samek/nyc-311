@@ -5,6 +5,13 @@ import { api } from "../api";
 import { Masthead } from "../components/Masthead";
 import { Button } from "../components/Button";
 
+function paragraphs(text: string): string[] {
+  return text
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
 export function ArticleDetail() {
   const { ka } = useParams<{ ka: string }>();
   const [article, setArticle] = useState<Article | null>(null);
@@ -44,10 +51,34 @@ export function ArticleDetail() {
               <div><dt>Category</dt><dd>{article.category}</dd></div>
               <div><dt>Subcategories</dt><dd>{article.subcategories.join(", ")}</dd></div>
             </dl>
+            {article.parent_ka && (
+              <Link
+                className="article-parent-link"
+                to={`/articles/${article.parent_ka}`}
+              >
+                ↑ Part of {article.parent_title || article.parent_ka}
+              </Link>
+            )}
             {article.help_text && (
               <div className="article-help">
                 <h3 className="article-help-h">What you need to know</h3>
-                <p className="article-help-body">{article.help_text}</p>
+                <div className="article-help-body">
+                  {paragraphs(article.help_text).map((p, i) => (
+                    <p key={i}>{p}</p>
+                  ))}
+                </div>
+              </div>
+            )}
+            {article.children.length > 0 && (
+              <div className="article-children">
+                <h3 className="article-children-h">In this article</h3>
+                <ul className="article-children-list">
+                  {article.children.map((child) => (
+                    <li key={child.ka_number}>
+                      <Link to={`/articles/${child.ka_number}`}>{child.title || child.ka_number}</Link>
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
             {article.url && (

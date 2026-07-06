@@ -20,6 +20,7 @@ class Article(Base):
     category = Column(Text)
     subcategories = Column(JSONB)
     help_text = Column(Text)
+    parent_ka = Column(Text, index=True)
     embedding: Column = Column(Vector(EMBEDDING_DIM))
     embedded_at = Column(DateTime(timezone=True))
     scraped_at = Column(DateTime(timezone=True), server_default=func.now())

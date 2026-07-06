@@ -11,6 +11,11 @@ export interface Category {
   article_count: number;
 }
 
+export interface ArticleChild {
+  ka_number: string;
+  title: string | null;
+}
+
 export interface Article {
   ka_number: string | null;
   title: string | null;
@@ -18,6 +23,9 @@ export interface Article {
   subcategories: string[];
   agency: Agency;
   help_text: string | null;
+  parent_ka: string | null;
+  parent_title: string | null;
+  children: ArticleChild[];
   url: string | null;
 }
 

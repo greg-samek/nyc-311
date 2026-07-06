@@ -17,6 +17,11 @@ class CategoryOut(BaseModel):
     article_count: int = 0
 
 
+class ArticleChild(BaseModel):
+    ka_number: str
+    title: str | None = None
+
+
 class ArticleOut(BaseModel):
     ka_number: str | None = None
     title: str | None = None
@@ -24,6 +29,9 @@ class ArticleOut(BaseModel):
     subcategories: list[str] = Field(default_factory=list)
     agency: str
     help_text: str | None = None
+    parent_ka: str | None = None
+    parent_title: str | None = None
+    children: list[ArticleChild] = Field(default_factory=list)
     url: str | None = None
 
 
