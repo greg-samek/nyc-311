@@ -17,7 +17,9 @@ import json
 import os
 import statistics
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -71,12 +73,18 @@ class QueryResult:
     judge_reasoning: str = ""
 
 
-def load_help_texts(pks: list[int]) -> dict[int, str]:
+def load_help_texts_by_ka(ka_numbers: list[str]) -> dict[str, str]:
+    """Batch-load ``help_text`` for many articles by ``ka_number`` in one query.
+
+    Used by :func:`judge` so each judge call doesn't open its own DB session.
+    """
+    if not ka_numbers:
+        return {}
     with SessionLocal() as session:
         rows = session.execute(
-            select(Article.pk, Article.help_text).where(Article.pk.in_(pks))
+            select(Article.ka_number, Article.help_text).where(Article.ka_number.in_(ka_numbers))
         ).all()
-    return {pk: (ht or "") for pk, ht in rows}
+    return {ka: (ht or "") for ka, ht in rows}
 
 
 def mechanical_metrics(
@@ -100,19 +108,16 @@ def judge(
     query: str,
     ground_truth: dict,
     hits: list[SearchHit],
-    help_texts: dict[int, str],
+    help_texts: dict[str, str],
 ) -> tuple[bool, int, str]:
-    """Returns (correct, score 1-5, reasoning)."""
+    """Returns (correct, score 1-5, reasoning).
+
+    ``help_texts`` is keyed by article ``ka_number`` and preloaded once per
+    run by :func:`load_help_texts_by_ka` so judge never opens a DB session.
+    """
     hit_blocks = []
     for h in hits[:5]:
-        # The retriever doesn't return pk, so we look up help_text by ka_number.
-        ht = ""
-        if h.ka_number:
-            with SessionLocal() as session:
-                row = session.execute(
-                    select(Article.help_text).where(Article.ka_number == h.ka_number)
-                ).first()
-            ht = (row[0] if row else "") or ""
+        ht = help_texts.get(h.ka_number, "") if h.ka_number else ""
         hit_blocks.append({
             "ka_number": h.ka_number,
             "title": h.title,
@@ -174,10 +179,14 @@ def evaluate_query(
     entry: dict,
     client: OpenAI,
     k: int,
-    help_texts: dict[int, str],
+    help_texts: dict[str, str],
     classifier_prompt: dict | None = None,
-) -> tuple[QueryResult, QueryResult]:
-    """Returns (naive_result, category_enhanced_result) for both query types combined."""
+) -> dict[tuple[str, str], "QueryResult"]:
+    """Returns a dict keyed by ``(strategy, query_type)`` with four QueryResults.
+
+    Insertion order: (naive, direct), (naive, noisy), (category_enhanced, direct),
+    (category_enhanced, noisy). Callers rely on that order when flattening.
+    """
     ground_truth = {
         "ka_number": entry["ka_number"],
         "title": entry["title"],
@@ -305,6 +314,7 @@ def main() -> int:
     parser.add_argument("--out-dir", type=str, default="data/results", help="Directory for run artifacts.")
     parser.add_argument("--log-file", type=str, default=None, help="Redirect all output to this file.")
     parser.add_argument("--classifier-prompt", type=str, default=None, help="Path to JSON file with {system, user_instruction} overriding the classifier prompt.")
+    parser.add_argument("--workers", type=int, default=8, help="Number of parallel worker threads (default: 8).")
     args = parser.parse_args()
 
     if args.log_file:
@@ -320,46 +330,79 @@ def main() -> int:
     n = len(entries) * 2  # direct + noisy
 
     print(f"Loaded {len(entries)} golden entries ({n} queries total).", flush=True)
+    print(f"Using {args.workers} worker threads.", flush=True)
 
     client = OpenAI(api_key=os.environ["OPENAI_API_KEY"])
     classifier_prompt = load_classifier_prompt(args.classifier_prompt)
     if classifier_prompt:
         print(f"Using classifier prompt override from {args.classifier_prompt}", flush=True)
 
-    # Enrich entries with help_text_preview for the judge (read once).
+    # Enrich golden entries with help_text_preview for the judge's
+    # ground_truth block, and preload help_text for *every* article in the KB
+    # so judge() never opens a DB session per hit. Both via batched queries.
+    golden_kas = [e["ka_number"] for e in entries if e.get("ka_number")]
+    golden_help = load_help_texts_by_ka(golden_kas)
+    for e in entries:
+        e["help_text_preview"] = golden_help.get(e["ka_number"], "")[:HELP_TEXT_PREVIEW_CHARS]
+
     with SessionLocal() as session:
-        for e in entries:
-            row = session.execute(
-                select(Article.help_text).where(Article.ka_number == e["ka_number"])
-            ).first()
-            e["help_text_preview"] = (row[0] if row else "")[:HELP_TEXT_PREVIEW_CHARS]
-    help_texts = {}  # not used directly; judge looks up via ka_number
+        all_kas = [r[0] for r in session.execute(select(Article.ka_number)).all() if r[0]]
+    help_texts = load_help_texts_by_ka(all_kas)
+    print(f"Preloaded help_text for {len(help_texts)} articles.", flush=True)
 
-    results_by_strategy: dict[str, list[QueryResult]] = {
-        "naive": [],
-        "category_enhanced": [],
-    }
-
+    # Pre-allocate slots so results stay in deterministic entry order regardless
+    # of which worker finishes first. Each slot holds the four QueryResults
+    # produced by evaluate_query for one entry: naive-direct, naive-noisy,
+    # cat-direct, cat-noisy (dict insertion order).
     total = len(entries)
-    for i, entry in enumerate(entries, 1):
-        try:
-            results = evaluate_query(entry, client, args.k, help_texts, classifier_prompt=classifier_prompt)
-            for (strat, _qtype), r in results.items():
-                results_by_strategy[strat].append(r)
-        except Exception as e:
-            print(f"  [{i}/{total}] {entry['ka_number']} — FAILED: {e}", file=sys.stderr, flush=True)
-            continue
+    slots: list[list[QueryResult] | None] = [None] * total
+    done_counter = 0
+    counter_lock = threading.Lock()
+    start = time.time()
 
-        if i % 5 == 0 or i == total:
-            done = i * 2
-            agg_n = aggregate(results_by_strategy["naive"])
-            agg_c = aggregate(results_by_strategy["category_enhanced"])
-            print(
-                f"  [{i}/{total}] queries={done}/{n}  "
-                f"naive: recall={agg_n['recall_at_k']:.3f} mrr={agg_n['mrr']:.3f}  "
-                f"cat:   recall={agg_c['recall_at_k']:.3f} mrr={agg_c['mrr']:.3f}",
-                flush=True,
-            )
+    def work(idx: int, entry: dict) -> tuple[int, list[QueryResult]]:
+        res = evaluate_query(entry, client, args.k, help_texts, classifier_prompt=classifier_prompt)
+        return idx, list(res.values())
+
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        futures = [pool.submit(work, i, e) for i, e in enumerate(entries)]
+        for fut in as_completed(futures):
+            try:
+                idx, rs = fut.result()
+            except Exception as e:
+                print(f"  FAILED entry: {e}", file=sys.stderr, flush=True)
+                continue
+            slots[idx] = rs
+            with counter_lock:
+                done_counter += 1
+                done = done_counter
+            if done % 20 == 0 or done == total:
+                # Lightweight running aggregate over completed slots only.
+                flat = [r for slot in slots if slot for r in slot]
+                agg_n = aggregate([r for r in flat if not r.classified_categories])
+                agg_c = aggregate([r for r in flat if r.classified_categories])
+                print(
+                    f"  [{done}/{total}] queries={done * 2}/{n}  "
+                    f"naive: recall={agg_n['recall_at_k']:.3f} mrr={agg_n['mrr']:.3f}  "
+                    f"cat:   recall={agg_c['recall_at_k']:.3f} mrr={agg_c['mrr']:.3f}",
+                    flush=True,
+                )
+
+    elapsed = time.time() - start
+    print(f"Evaluated {total} entries ({n} queries) in {elapsed:.0f}s", flush=True)
+
+    # Flatten slots into per-strategy lists in original entry order. The two
+    # strategies are distinguished by whether classified_categories is populated
+    # (category_enhanced sets it; naive leaves it empty).
+    results_by_strategy: dict[str, list[QueryResult]] = {"naive": [], "category_enhanced": []}
+    for slot in slots:
+        if not slot:
+            continue
+        for r in slot:
+            if r.classified_categories:
+                results_by_strategy["category_enhanced"].append(r)
+            else:
+                results_by_strategy["naive"].append(r)
 
     ts = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     json_path = out_dir / f"run-{ts}.json"
@@ -373,6 +416,7 @@ def main() -> int:
             "judge_model": JUDGE_MODEL,
             "golden_path": str(golden_path),
             "classifier_prompt_path": args.classifier_prompt,
+            "workers": args.workers,
         },
         "strategies": {
             strat: {

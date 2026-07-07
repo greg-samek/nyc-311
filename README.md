@@ -176,33 +176,38 @@ See [`api/README.md`](api/README.md) for details.
 
 ## Retrieval evaluation
 
-`data/evaluate.py` runs both retrievers against `golden.json` (50 articles × 2
-query types) with `gpt-4o-mini` as the LLM-as-judge. Each entry has a terse
-`direct_query` and a `noisy_query` written in a real resident's first-person
-complaint voice — with wrong-but-related agency misdirection — so the noisy
-set actually stress-tests the retriever.
+`data/evaluate.py` runs both retrievers against `golden.json` (200 articles ×
+2 query types = 400 queries, stratified across the 18 top-level categories)
+with `gpt-4o-mini` as the LLM-as-judge. Each entry has a terse `direct_query`
+and a `noisy_query` written in a real resident's first-person complaint voice
+— with wrong-but-related agency misdirection — so the noisy set actually
+stress-tests the retriever. The harness parallelises across entries
+(`--workers`, default 8) and preloads article `help_text` in a single batched
+query so the judge never hits the DB per hit.
 
 ```bash
 uv run python -m data.evaluate --k 5
 # → data/results/run-<timestamp>.{json,log}
 ```
 
-Latest run (k=5, 100 queries, judge = `gpt-4o-mini`):
+Latest run (k=5, 400 queries, judge = `gpt-4o-mini`, persisted classifier
+prompt):
 
 | Strategy | recall@5 | MRR | top-cat correct | judge correct | judge avg |
 |---|---:|---:|---:|---:|---:|
-| `naive`               | 0.950 | 0.894 | 0.950 | 0.950 | 4.77 |
-| `category-enhanced`   | 0.870 | 0.842 | 0.910 | 0.930 | 4.69 |
+| `naive`               | 0.917 | 0.798 | 0.895 | 0.990 | 4.88 |
+| `category-enhanced`   | 0.689 | 0.621 | 0.722 | 0.813 | 4.32 |
 
 > [!TIP]
 > `data/auto_eval.py` is a self-improving loop: it runs the eval, extracts
-> classifier failures (wrong-category vs. correct-category-but-miss),
-> asks `gpt-4o` to revise the classifier prompt, validates on the failure
-> subset, then gates on a full eval. The winning prompt is persisted to
-> `data/classifier_prompt.json` so the improvement is durable.
+> classifier failures (wrong-category vs. correct-category-but-miss), asks
+> `gpt-4o` to revise the classifier prompt, validates on a capped failure
+> subset (`--max-subset`, default 60), then gates on a full eval. The winning
+> prompt is persisted to `data/classifier_prompt.json` so the improvement is
+> durable. Run with `--workers` to parallelise both the eval and subset eval.
 
 ```bash
-uv run python -m data.auto_eval --max-iters 5
+uv run python -m data.auto_eval --max-iters 5 --workers 8
 ```
 
 ## Configuration
@@ -227,7 +232,7 @@ Environment variables (load from `.env`):
 | `uv run python -m data.crawl` | crawl + embed articles into Postgres |
 | `uv run python -m data.evaluate --k 5` | run the retrieval eval harness |
 | `uv run python -m data.auto_eval` | self-improve the classifier prompt |
-| `uv run python -m data.golden --n 50 --force` | regenerate the golden dataset |
+| `uv run python -m data.golden --n 200 --force` | regenerate the golden dataset |
 | `uv run uvicorn api.app:app --reload --port 8000` | start the API |
 | `npm run dev` (in `frontend/`) | Vite dev server on :5173 |
 | `npm run build` (in `frontend/`) | type-check + production build to `dist/` |
