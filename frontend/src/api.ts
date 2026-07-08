@@ -115,7 +115,7 @@ export const api = {
 
   article: (ka: string) => req<Article>(`/api/articles/${ka}`),
 
-  search: (q: string, k = 6, strategy: "naive" | "category-enhanced" = "category-enhanced") => {
+  search: (q: string, k = 6, strategy: "naive" | "category-enhanced" | "hybrid" | "hybrid-reranked" = "hybrid-reranked") => {
     const sp = new URLSearchParams({ q, k: String(k), strategy });
     return req<SearchResponse>(`/api/search?${sp.toString()}`);
   },

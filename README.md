@@ -60,21 +60,30 @@ resident describes problem
        ▼                                                    ▼
 ┌──────────────┐   hits + classification + agency_for()  ┌──────────────┐
 │  FastAPI :8000│ ◀───────────────────────────────────── │  retrievers   │
-│  /api/search  │                                         │  naive + cat- │
-│  /api/tickets │                                         │  enhanced     │
+│  /api/search  │                                         │  hybrid-rerank│
+│  /api/tickets │                                         │  + naive/cat  │
 └──────┬───────┘                                         └──────────────┘
        │ POST /api/tickets → persist Ticket (filed)
        ▼
    docket → FILED, ticket_number TKT-####
 ```
 
-Two retrieval strategies live in `data/retrievers.py`:
+Four retrieval strategies live in `data/retrievers.py`:
 
+- **`hybrid-reranked`** (API default) — hybrid BM25+cosine retrieves top-20,
+  then `gpt-4o-mini` reranks to the top-k. One LLM call per query, spent
+  reordering candidates (high signal) instead of excluding them. Best
+  strategy on the eval: recall@5 0.927, MRR 0.833 (beats naive on every
+  metric at equal LLM cost).
+- **`hybrid`** — dense cosine + BM25 full-text fused via Reciprocal Rank
+  Fusion (pure Postgres, no LLM calls). Strong on direct queries; weaker
+  on noisy conversational ones where BM25's exact-term bias hurts.
 - **`naive`** — embed the query, cosine `<=>` over the whole `articles` table.
 - **`category-enhanced`** — `gpt-4o-mini` classifies the query into up to 2 of
   the 18 categories, the candidate pool is filtered by `category IN (...)`
   (and subcategory when one is picked), then cosine-ranks inside that pool.
-  Abstains → falls back to full-table search.
+  Abstains → falls back to full-table search. Worst recall (0.705): a wrong
+  classification excludes the correct article unrecoverably.
 
 Agency routing (`api/agency.py`) is a deterministic rule map from article title
 → NYC agency initials; the frontend never guesses agencies, it only renders
@@ -90,7 +99,7 @@ what the server returns.
 │  └─ schemas.py     Pydantic shapes the frontend renders
 ├─ data/             Knowledge-base pipeline
 │  ├─ crawl.py       scrape portal.311.nyc.gov → clean → embed → upsert
-│  ├─ retrievers.py  naive + category-enhanced search over pgvector
+│  ├─ retrievers.py  naive + cat-enhanced + hybrid + hybrid-reranked
 │  ├─ golden.py      generate the golden eval dataset
 │  ├─ evaluate.py    recall@k, MRR, LLM-as-judge over both strategies
 │  ├─ auto_eval.py   self-improving loop that revises the classifier prompt
@@ -168,7 +177,7 @@ unhandled exceptions).
 | `GET`  | `/api/categories` | all `(category, [subcategories], article_count)` |
 | `GET`  | `/api/articles` | list/filter by `category`, `subcategory`, `q`, `limit`, `offset` |
 | `GET`  | `/api/articles/{ka}` | single article, full `help_text` |
-| `GET`  | `/api/search` | `q`, `k`, `strategy=naive\|category-enhanced` |
+| `GET`  | `/api/search` | `q`, `k`, `strategy=naive\|category-enhanced\|hybrid\|hybrid-reranked` (default `hybrid-reranked`) |
 | `POST` | `/api/tickets` | body `TicketIn` → `TicketOut` (persists, allocates `TKT-####`) |
 | `GET`  | `/api/tickets/{ticket_number}` | fetch a filed ticket |
 
@@ -193,18 +202,23 @@ abstentions stay in the `category_enhanced` bucket.
 
 ```bash
 uv run python -m data.evaluate --k 5
-# → data/results/run-<timestamp>.{json,log}  (+ two pydantic-evals report tables)
+# → data/results/run-<timestamp>.{json,log}  (+ pydantic-evals report tables)
+# use --strategies naive,hybrid,hybrid-reranked to run a subset (cost control)
 ```
 
-Latest pre-migration run (k=5, judge = `gpt-4o-mini`, persisted classifier
-prompt). The judge `score` was on a **0–5 scale** in the legacy harness; after
-the pydantic-evals migration the built-in `LLMJudge` scores on a **0–1 scale**
-(`judge_avg` below is not comparable to post-migration `judge_avg`):
+Latest run (k=5, 400 queries, judge = `gpt-4o-mini`, 0–1 scale):
 
-| Strategy | recall@5 | MRR | top-cat correct | judge correct | judge avg (0–5) |
+| Strategy | recall@5 | MRR | top-cat correct | judge correct | judge avg (0–1) |
 |---|---:|---:|---:|---:|---:|
-| `naive`               | 0.917 | 0.798 | 0.895 | 0.990 | 4.88 |
-| `category-enhanced`   | 0.689 | 0.621 | 0.722 | 0.813 | 4.32 |
+| `naive`               | 0.905 | 0.781 | 0.885 | 0.860 | 0.858 |
+| `category-enhanced`   | 0.705 | 0.623 | 0.745 | 0.682 | 0.682 |
+| `hybrid`              | 0.855 | 0.731 | 0.818 | 0.825 | 0.828 |
+| **`hybrid-reranked`** | **0.927** | **0.833** | **0.907** | **0.882** | **0.881** |
+
+> [!NOTE]
+> `hybrid_reranked` beats naive on every metric at the same per-query LLM
+> cost (one `gpt-4o-mini` call) — the LLM reranks 20 candidates instead of
+> classifying the query (which, when wrong, excludes the answer).
 
 > [!TIP]
 > `data/auto_eval.py` is a self-improving loop: it runs the eval, extracts

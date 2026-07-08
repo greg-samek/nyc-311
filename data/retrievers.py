@@ -74,7 +74,30 @@ class SearchHit:
 
 
 def _openai_client() -> OpenAI:
-    return OpenAI(api_key=os.environ["OPENAI_API_KEY"])
+    """Default OpenAI client with retry/backoff for 429 rate-limit responses.
+
+    The SDK retries on 429/5xx with exponential backoff automatically; the
+    default of 2 wasn't enough for the gpt-4o-mini TPM ceiling during batch
+    eval, so we raise it to 5.
+    """
+    return OpenAI(api_key=os.environ["OPENAI_API_KEY"], max_retries=5)
+
+
+def _load_help_texts_for_hits(hits: list[SearchHit]) -> dict[str, str]:
+    """Batch-load help_text for the ka_numbers in ``hits`` (one query).
+
+    Used by ``hybrid_reranked_search`` when called without preloaded texts
+    (the live API path); the eval harness preloads and passes ``help_texts``
+    so the DB is hit once for the whole run, not once per case.
+    """
+    kas = [h.ka_number for h in hits if h.ka_number]
+    if not kas:
+        return {}
+    with SessionLocal() as session:
+        rows = session.execute(
+            select(Article.ka_number, Article.help_text).where(Article.ka_number.in_(kas))
+        ).all()
+    return {ka: (ht or "") for ka, ht in rows}
 
 
 def embed_query(text: str, client: OpenAI | None = None) -> list[float]:
@@ -459,7 +482,8 @@ def hybrid_reranked_search(
     candidates = hybrid_search(query, k=candidate_k, client=client)
     if len(candidates) <= k:
         return candidates[:k]
-    help_texts = help_texts or {}
+    if help_texts is None:
+        help_texts = _load_help_texts_for_hits(candidates)
     try:
         order = rerank_candidates(client, query, candidates, help_texts)
     except Exception as e:  # noqa: BLE001 - degrade to hybrid ranking

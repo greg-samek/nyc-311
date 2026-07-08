@@ -21,7 +21,7 @@ The API serves under `/api`. The Vite dev server (in `../frontend`) proxies
 | `GET`  | `/api/categories` | all `(category, [subcategories], article_count)` |
 | `GET`  | `/api/articles?category=&subcategory=&q=&limit=&offset=` | list/filter |
 | `GET`  | `/api/articles/{ka}` | single article, full `help_text` |
-| `GET`  | `/api/search?q=&k=&strategy=naive\|category-enhanced` | wraps `data.retrievers` |
+| `GET`  | `/api/search?q=&k=&strategy=naive\|category-enhanced\|hybrid\|hybrid-reranked` | wraps `data.retrievers` (default `hybrid-reranked`) |
 | `POST` | `/api/tickets` | body `TicketIn` → `TicketOut` (persists) |
 | `GET`  | `/api/tickets/{ticket_number}` | fetch a filed ticket |
 
@@ -32,6 +32,6 @@ unhandled exceptions).
 ## Dependencies
 
 - `nyc311-shared` (editable, `../shared`) — SQLAlchemy models + session.
-- `data.retrievers` — naive + category-enhanced search over pgvector.
-- `OPENAI_API_KEY` in `.env` — embeddings + classifier for category-enhanced search.
+- `data.retrievers` — naive, category-enhanced, hybrid (BM25+cosine), and hybrid-reranked (hybrid + LLM rerank) search over pgvector.
+- `OPENAI_API_KEY` in `.env` — embeddings + classifier/reranker for the search strategies.
 - Postgres on `DATABASE_URL` (see `docker-compose.yml`).
