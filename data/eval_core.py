@@ -37,8 +37,11 @@ from pydantic_evals.reporting import EvaluationReport
 from sqlalchemy import select
 
 from data.retrievers import (
+    RERANK_CANDIDATES,
     SearchHit,
     category_enhanced_search,
+    hybrid_reranked_search,
+    hybrid_search,
     naive_search,
 )
 from shared.database import SessionLocal
@@ -87,7 +90,7 @@ class SearchResult(BaseModel):
     not inferred from `classified_categories` being non-empty.
     """
 
-    strategy: Literal["naive", "category_enhanced"]
+    strategy: Literal["naive", "category_enhanced", "hybrid", "hybrid_reranked"]
     hits: list[HitDetail] = []
     classified_categories: list[tuple[str, str | None]] = []
     error: str | None = None
@@ -220,7 +223,7 @@ def _hits_to_details(hits: list[SearchHit], help_texts: dict[str, str]) -> list[
 
 
 def make_task(
-    strategy: Literal["naive", "category_enhanced"],
+    strategy: Literal["naive", "category_enhanced", "hybrid", "hybrid_reranked"],
     client: OpenAI,
     k: int,
     help_texts: dict[str, str],
@@ -242,7 +245,29 @@ def make_task(
                 )
             except Exception as e:  # noqa: BLE001 - surface as case error, not crash
                 return SearchResult(strategy="naive", error=f"{type(e).__name__}: {e}")
-    else:
+    elif strategy == "hybrid":
+        def run_sync(query: str) -> SearchResult:
+            try:
+                hits = hybrid_search(query, k=k, client=client)
+                return SearchResult(
+                    strategy="hybrid",
+                    hits=_hits_to_details(hits, help_texts),
+                )
+            except Exception as e:  # noqa: BLE001 - surface as case error, not crash
+                return SearchResult(strategy="hybrid", error=f"{type(e).__name__}: {e}")
+    elif strategy == "hybrid_reranked":
+        def run_sync(query: str) -> SearchResult:
+            try:
+                hits = hybrid_reranked_search(
+                    query, k=k, candidate_k=RERANK_CANDIDATES, client=client, help_texts=help_texts
+                )
+                return SearchResult(
+                    strategy="hybrid_reranked",
+                    hits=_hits_to_details(hits, help_texts),
+                )
+            except Exception as e:  # noqa: BLE001 - surface as case error, not crash
+                return SearchResult(strategy="hybrid_reranked", error=f"{type(e).__name__}: {e}")
+    else:  # category_enhanced
         def run_sync(query: str) -> SearchResult:
             try:
                 hits, classification = category_enhanced_search(
@@ -487,12 +512,13 @@ def run_eval(
     out_dir: Path | None = Path("data/results"),
     print_reports: bool = False,
     client: OpenAI | None = None,
+    strategies: tuple[str, ...] = ("naive", "category_enhanced", "hybrid", "hybrid_reranked"),
 ) -> EvalRun:
-    """Run the naive + category-enhanced retrieval eval on the golden dataset.
+    """Run the retrieval strategies over the golden dataset.
 
     Loads golden (apply ``limit``), preloads help texts once, builds the shared
-    dataset, runs ``Dataset.evaluate_sync`` twice (naive task, then
-    category_enhanced task), builds the summary, and writes ``run-{ts}.json``
+    dataset, runs ``Dataset.evaluate_sync`` once per strategy in ``strategies``
+    (default all four), builds the summary, and writes ``run-{ts}.json`` +
     + ``.log`` when ``out_dir`` is set. Returns an `EvalRun` with the reports and
     summary for in-process callers (`auto_eval`).
     """
@@ -526,7 +552,7 @@ def run_eval(
 
     reports: dict[str, EvaluationReport] = {}
     start = time.time()
-    for strat in ("naive", "category_enhanced"):
+    for strat in strategies:
         task = make_task(strat, client, k, help_texts, classifier_prompt)
         t0 = time.time()
         reports[strat] = dataset.evaluate_sync(

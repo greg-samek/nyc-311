@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from dotenv import load_dotenv
 from openai import OpenAI
 from pgvector.utils import Vector
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 
 from shared.database import SessionLocal
 from shared.models import Article
@@ -30,6 +30,10 @@ load_dotenv()
 
 EMBED_MODEL = os.environ.get("OPENAI_EMBED_MODEL", "text-embedding-3-large")
 CLASSIFY_MODEL = "gpt-4o-mini"
+RERANK_MODEL = "gpt-4o-mini"
+RRF_K = 60
+RERANK_CANDIDATES = 20
+RERANK_HELP_TEXT_PREVIEW_CHARS = 600
 
 DEFAULT_SYSTEM = (
     "You classify a user question into up to 2 of the known NYC 311 categories "
@@ -253,3 +257,212 @@ def category_enhanced_search(
     with SessionLocal() as session:
         hits = _hits_from_rows(session.execute(stmt).all(), k)
     return hits, classification
+
+
+# ---------------------------------------------------------------------------
+# Hybrid BM25 + cosine retrieval (RRF fusion)
+# ---------------------------------------------------------------------------
+
+
+def _rrf_score(rank_dense: int | None, rank_bm25: int | None, k: int = RRF_K) -> float:
+    """Reciprocal Rank Fusion score from per-list ranks (list-miss = None).
+
+    RRF(d) = 1/(k + r_dense) + 1/(k + r_bm25); canonical constant k=60.
+    Factored out of the SQL so it's testable without a DB.
+    """
+    s = 0.0
+    if rank_dense is not None:
+        s += 1.0 / (k + rank_dense)
+    if rank_bm25 is not None:
+        s += 1.0 / (k + rank_bm25)
+    return s
+
+
+def hybrid_search(query: str, k: int = 5, client: OpenAI | None = None) -> list[SearchHit]:
+    """Hybrid retrieval: dense cosine + BM25 full-text fused via RRF.
+
+    Runs both rankings in one SQL query and fuses with Reciprocal Rank
+    Fusion (parameter-free combiner). No hard filter — a BM25 miss just
+    contributes no points, it never excludes — so wrong-category queries
+    recover (unlike ``category_enhanced_search``'s SQL ``WHERE``).
+    """
+    embedding = embed_query(query, client=client)
+    # Serialize to pgvector text format so psycopg2 can bind it; cast in SQL.
+    embedding_str = "[" + ",".join(str(x) for x in embedding) + "]"
+
+    sql = text(
+        """
+        WITH dense AS (
+            SELECT pk, ROW_NUMBER() OVER (ORDER BY embedding <=> (:embedding)::vector) AS r_dense
+            FROM articles
+            WHERE embedding IS NOT NULL
+        ),
+        bm25 AS (
+            SELECT pk, ROW_NUMBER() OVER (ORDER BY ts_rank_cd(search_vector, q) DESC) AS r_bm25
+            FROM articles, websearch_to_tsquery('english', :query) q
+            WHERE search_vector @@ q
+        ),
+        fused AS (
+            SELECT
+                COALESCE(d.pk, b.pk) AS pk,
+                COALESCE(1.0 / (:rrf_k + d.r_dense), 0.0)
+                  + COALESCE(1.0 / (:rrf_k + b.r_bm25), 0.0) AS rrf
+            FROM dense d
+            FULL OUTER JOIN bm25 b ON d.pk = b.pk
+        )
+        SELECT a.pk, a.ka_number, a.title, a.category, a.subcategories,
+               a.embedding <=> (:embedding)::vector AS distance
+        FROM fused f
+        JOIN articles a ON a.pk = f.pk
+        ORDER BY f.rrf DESC
+        LIMIT :k
+        """
+    )
+
+    with SessionLocal() as session:
+        rows = session.execute(sql, {
+            "embedding": embedding_str,
+            "query": query,
+            "rrf_k": RRF_K,
+            "k": k,
+        }).all()
+
+    out: list[SearchHit] = []
+    for i, r in enumerate(rows[:k]):
+        out.append(SearchHit(
+            ka_number=r.ka_number,
+            title=r.title,
+            category=r.category,
+            subcategories=list(r.subcategories or []),
+            distance=float(r.distance) if r.distance is not None else 0.0,
+            rank=i + 1,
+        ))
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Hybrid retrieval + LLM reranker (two-stage)
+# ---------------------------------------------------------------------------
+
+
+def _rerank_prompt(query: str, hits: list[SearchHit], help_texts: dict[str, str]) -> str:
+    """Build the reranker user prompt: query + each candidate's preview."""
+    blocks = []
+    for h in hits:
+        preview = help_texts.get(h.ka_number or "", "")[:RERANK_HELP_TEXT_PREVIEW_CHARS]
+        blocks.append(
+            f"[{h.rank}] ka_number={h.ka_number}\n"
+            f"title={h.title}\ncategory={h.category}\n"
+            f"help_text_preview={preview}"
+        )
+    return f"User query:\n{query}\n\nCandidates:\n" + "\n---\n".join(blocks)
+
+
+def rerank_candidates(
+    client: OpenAI,
+    query: str,
+    hits: list[SearchHit],
+    help_texts: dict[str, str],
+) -> list[int]:
+    """Ask the LLM to reorder candidate indices by relevance. Returns ranks (1-based)."""
+    system = (
+        "You are a relevance reranker for an NYC 311 retrieval system. "
+        "Given a user query and candidate articles (each with ka_number, title, "
+        "category, and a help_text_preview), return the candidate indices (the "
+        "[N] numbers) in order of how well each article answers the query, most "
+        "relevant first. Return JSON only."
+    )
+    user = _rerank_prompt(query, hits, help_texts)
+    resp = client.chat.completions.create(
+        model=RERANK_MODEL,
+        messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+        response_format={
+            "type": "json_schema",
+            "json_schema": {
+                "name": "rerank",
+                "strict": True,
+                "schema": {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "properties": {
+                        "order": {
+                            "type": "array",
+                            "items": {"type": "integer"},
+                        },
+                    },
+                    "required": ["order"],
+                },
+            },
+        },
+        temperature=0,
+    )
+    payload = json.loads(resp.choices[0].message.content)
+    order = [int(i) for i in payload.get("order") or []]
+    return order
+
+
+def _apply_rerank(hits: list[SearchHit], order: list[int], k: int) -> list[SearchHit]:
+    """Reorder hits by the LLM's rank order, keep top-k, reassign ranks 1..k.
+
+    ``order`` is a list of the candidate [N] indices in relevance order. Invalid
+    indices are dropped. If fewer than k valid indices remain, the unfilled
+    slots keep their original order (degrade to the hybrid ranking).
+    """
+    by_rank = {h.rank: h for h in hits}
+    out: list[SearchHit] = []
+    used: set[int] = set()
+    for idx in order:
+        if idx in by_rank and idx not in used:
+            out.append(by_rank[idx])
+            used.add(idx)
+        if len(out) >= k:
+            break
+    # Fill any remaining slots from the original hybrid order (LLM didn't cover all)
+    for h in hits:
+        if len(out) >= k:
+            break
+        if h.rank not in used:
+            out.append(h)
+            used.add(h.rank)
+    # Reassign ranks 1..k in the new order, preserve original distance
+    return [
+        SearchHit(
+            ka_number=h.ka_number,
+            title=h.title,
+            category=h.category,
+            subcategories=h.subcategories,
+            distance=h.distance,
+            rank=i + 1,
+        )
+        for i, h in enumerate(out[:k])
+    ]
+
+
+def hybrid_reranked_search(
+    query: str,
+    k: int = 5,
+    candidate_k: int = RERANK_CANDIDATES,
+    client: OpenAI | None = None,
+    help_texts: dict[str, str] | None = None,
+) -> list[SearchHit]:
+    """Two-stage: hybrid top-``candidate_k`` → ``gpt-4o-mini`` rerank to ``k``.
+
+    One LLM call per query (same per-query budget as ``category_enhanced_search``),
+    but spent reranking 20 candidates (high signal) instead of classifying the
+    query (which, when wrong, excludes the answer). If the LLM call fails,
+    degrades to the hybrid top-``k`` ranking.
+
+    ``help_texts`` (keyed by ka_number) is optional; when None the preview is
+    omitted from the reranker prompt — the eval harness preloads and passes it.
+    """
+    client = client or _openai_client()
+    candidates = hybrid_search(query, k=candidate_k, client=client)
+    if len(candidates) <= k:
+        return candidates[:k]
+    help_texts = help_texts or {}
+    try:
+        order = rerank_candidates(client, query, candidates, help_texts)
+    except Exception as e:  # noqa: BLE001 - degrade to hybrid ranking
+        print(f"  rerank failed ({type(e).__name__}), using hybrid order: {e}", flush=True)
+        return candidates[:k]
+    return _apply_rerank(candidates, order, k)
