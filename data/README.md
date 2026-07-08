@@ -7,7 +7,8 @@ Layout:
 - `crawl.py` — scrapes portal.311.nyc.gov, embeds articles into Postgres (pgvector).
 - `retrievers.py` — naive cosine search and category-enhanced search over the `articles` table.
 - `golden.py` — generates the golden evaluation dataset (`golden.json`).
-- `evaluate.py` — runs both retrievers against the golden set with LLM-as-judge.
+- `evaluate.py` — CLI that runs both retrievers against the golden set with LLM-as-judge (thin wrapper around `eval_core.py`).
+- `eval_core.py` — shared eval core (pydantic-evals `Dataset`/`Case`, custom `Evaluator`s, built-in `LLMJudge`, summary + log rendering); called in-process by both `evaluate.py` and `auto_eval.py`.
 - `golden.json` — tracked dataset of (article → {direct_query, noisy_query}) pairs.
 - `results/` — generated per-run JSON + log artifacts (gitignored).
 

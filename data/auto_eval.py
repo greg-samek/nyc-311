@@ -16,6 +16,9 @@ Pipeline:
   5. If subset recall improves, run full eval (the gate).
   6. Accept if cat judge_correct >= naive judge_correct; otherwise accept
      as new best if improved and continue; revert if worse.
+
+The full eval runs in-process via :func:`data.eval_core.run_eval` (no
+subprocess/tempfile); the classifier prompt is passed as a dict directly.
 """
 
 from __future__ import annotations
@@ -24,9 +27,7 @@ import argparse
 import json
 import os
 import random
-import subprocess
 import sys
-import tempfile
 import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -37,6 +38,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from openai import OpenAI
 
+from data.eval_core import run_eval
 from data.retrievers import (
     DEFAULT_SYSTEM,
     DEFAULT_USER_INSTRUCTION,
@@ -88,21 +90,29 @@ def write_prompt_json(path: Path, prompt: dict, iteration: int, cat_jc: float, n
     path.write_text(json.dumps(payload, indent=2, ensure_ascii=False))
 
 
-def run_full_eval(classifier_prompt_path: str | None, log_file: str | None = None, workers: int = WORKERS) -> dict:
-    """Run ``python -m data.evaluate`` as a subprocess and return the parsed JSON."""
-    cmd = [sys.executable, "-m", "data.evaluate", "--classifier-prompt", classifier_prompt_path, "--workers", str(workers)]
-    if log_file:
-        cmd += ["--log-file", log_file]
-    print(f"  running: {' '.join(cmd)}", flush=True)
+def run_full_eval(
+    classifier_prompt: dict | None,
+    workers: int = WORKERS,
+    golden_path: Path = Path("data/golden.json"),
+) -> dict:
+    """Run the eval in-process via :func:`data.eval_core.run_eval` and return its summary dict.
+
+    ``classifier_prompt`` is passed directly (no tempfile/subprocess). The
+    summary schema matches what :func:`extract_failures` and the gate logic
+    read: ``strategies[strategy].aggregate`` and ``strategies[strategy].per_query``.
+    """
+    print("  running full eval in-process...", flush=True)
     start = time.time()
-    result = subprocess.run(cmd, capture_output=True, text=True, check=True)
+    run = run_eval(
+        golden_path=golden_path,
+        classifier_prompt=classifier_prompt,
+        max_concurrency=workers,
+        out_dir=RESULTS_DIR,
+        print_reports=False,
+    )
     elapsed = time.time() - start
     print(f"  eval finished in {elapsed:.0f}s", flush=True)
-    # Find the newest run-*.json in results dir.
-    json_files = sorted(RESULTS_DIR.glob("run-*.json"), key=lambda p: p.stat().st_mtime)
-    if not json_files:
-        raise RuntimeError("No eval output found after subprocess run.")
-    return json.loads(json_files[-1].read_text())
+    return run.summary
 
 
 def extract_failures(per_query: list[dict]) -> FailureReport:
@@ -324,12 +334,8 @@ def main() -> int:
 
     # --- Step 1: baseline full eval with the default prompt ---
     print(f"=== Auto-eval loop (max {args.max_iters} iterations, workers={args.workers}, max-subset={args.max_subset}) ===", flush=True)
-    with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as tmp:
-        json.dump(default_prompt(), tmp)
-        baseline_prompt_path = tmp.name
     print("\n[Baseline] Running full eval with default classifier prompt...", flush=True)
-    baseline = run_full_eval(baseline_prompt_path, log_file=None, workers=args.workers)
-    os.unlink(baseline_prompt_path)
+    baseline = run_full_eval(default_prompt(), workers=args.workers, golden_path=golden_path)
 
     baseline_cat = baseline["strategies"]["category_enhanced"]["aggregate"]
     baseline_naive = baseline["strategies"]["naive"]["aggregate"]
@@ -395,13 +401,7 @@ def main() -> int:
         no_improvement_streak = 0
 
         # --- Step 4: full eval (the gate) ---
-        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as tmp:
-            json.dump(new_prompt, tmp)
-            candidate_prompt_path = tmp.name
-        try:
-            full = run_full_eval(candidate_prompt_path, workers=args.workers)
-        finally:
-            os.unlink(candidate_prompt_path)
+        full = run_full_eval(new_prompt, workers=args.workers, golden_path=golden_path)
 
         full_cat = full["strategies"]["category_enhanced"]["aggregate"]
         full_naive = full["strategies"]["naive"]["aggregate"]

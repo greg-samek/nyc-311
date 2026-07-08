@@ -181,19 +181,27 @@ See [`api/README.md`](api/README.md) for details.
 with `gpt-4o-mini` as the LLM-as-judge. Each entry has a terse `direct_query`
 and a `noisy_query` written in a real resident's first-person complaint voice
 — with wrong-but-related agency misdirection — so the noisy set actually
-stress-tests the retriever. The harness parallelises across entries
-(`--workers`, default 8) and preloads article `help_text` in a single batched
-query so the judge never hits the DB per hit.
+stress-tests the retriever. The harness is built on
+[`pydantic-evals`](https://ai.pydantic.dev/evals/) (`Dataset`/`Case`, custom
+`Evaluator`s for the deterministic metrics, the built-in `LLMJudge`); the
+shared logic lives in `data/eval_core.py` so `data/auto_eval.py` calls it
+in-process. It parallelises across cases (`--workers`, default 8) and preloads
+article `help_text` in a single batched query so the judge never hits the DB
+per hit. Each strategy runs over all 400 cases (the strategy is the identity
+of the report, not inferred from classifier output), so category-enhanced
+abstentions stay in the `category_enhanced` bucket.
 
 ```bash
 uv run python -m data.evaluate --k 5
-# → data/results/run-<timestamp>.{json,log}
+# → data/results/run-<timestamp>.{json,log}  (+ two pydantic-evals report tables)
 ```
 
-Latest run (k=5, 400 queries, judge = `gpt-4o-mini`, persisted classifier
-prompt):
+Latest pre-migration run (k=5, judge = `gpt-4o-mini`, persisted classifier
+prompt). The judge `score` was on a **0–5 scale** in the legacy harness; after
+the pydantic-evals migration the built-in `LLMJudge` scores on a **0–1 scale**
+(`judge_avg` below is not comparable to post-migration `judge_avg`):
 
-| Strategy | recall@5 | MRR | top-cat correct | judge correct | judge avg |
+| Strategy | recall@5 | MRR | top-cat correct | judge correct | judge avg (0–5) |
 |---|---:|---:|---:|---:|---:|
 | `naive`               | 0.917 | 0.798 | 0.895 | 0.990 | 4.88 |
 | `category-enhanced`   | 0.689 | 0.621 | 0.722 | 0.813 | 4.32 |

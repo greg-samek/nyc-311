@@ -13,7 +13,16 @@ dependencies = [
     "requests>=2.32",
     "sqlalchemy>=2.0",
     "nyc311-shared",
+    "pydantic-evals>=2.6.0",
+    "pydantic-ai-slim[openai]>=2.6.0",
 ]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
 
 [tool.uv]
 package = false
