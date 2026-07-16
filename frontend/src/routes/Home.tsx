@@ -62,7 +62,7 @@ export function Home() {
       setSearching(true);
       searchTimer.current = window.setTimeout(() => {
         api
-          .search(q, 6, "category-enhanced")
+          .search(q, 6, "hybrid-reranked")
           .then((r) => setSearchHits(r.hits))
           .catch((e: ApiError) => show(e.detail, true))
           .finally(() => setSearching(false));

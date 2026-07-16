@@ -8,7 +8,12 @@ from sqlalchemy.orm import Session
 from api.agency import agency_for
 from api.deps import get_db
 from api.schemas import ClassificationEntry, SearchHitOut, SearchResponse
-from data.retrievers import naive_search, category_enhanced_search
+from data.retrievers import (
+    category_enhanced_search,
+    hybrid_reranked_search,
+    hybrid_search,
+    naive_search,
+)
 
 
 router = APIRouter(prefix="/api", tags=["search"])
@@ -18,7 +23,7 @@ router = APIRouter(prefix="/api", tags=["search"])
 def search(
     q: str = Query(..., min_length=1, description="The resident's complaint or question in plain language."),
     k: int = Query(6, ge=1, le=20),
-    strategy: str = Query("category-enhanced", pattern="^(naive|category-enhanced)$"),
+    strategy: str = Query("hybrid-reranked", pattern="^(naive|category-enhanced|hybrid|hybrid-reranked)$"),
     db: Session = Depends(get_db),  # noqa: ARG001 - keeps the request bound to a session
 ) -> SearchResponse:
     q = q.strip()
@@ -29,6 +34,12 @@ def search(
         if strategy == "naive":
             hits = naive_search(q, k=k)
             classification: list[tuple[str, str | None]] = []
+        elif strategy == "hybrid":
+            hits = hybrid_search(q, k=k)
+            classification = []
+        elif strategy == "hybrid-reranked":
+            hits = hybrid_reranked_search(q, k=k)
+            classification = []
         else:
             hits, classification = category_enhanced_search(q, k=k)
     except Exception as e:  # noqa: BLE001 - surface retrieval failures to the client

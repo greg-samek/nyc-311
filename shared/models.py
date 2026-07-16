@@ -1,6 +1,6 @@
 from pgvector.sqlalchemy import Vector  # type: ignore[import]
 from sqlalchemy import Column, Integer, Text, DateTime, Enum, String
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import declarative_base
 from sqlalchemy.sql import func
 
@@ -22,6 +22,7 @@ class Article(Base):
     help_text = Column(Text)
     parent_ka = Column(Text, index=True)
     embedding: Column = Column(Vector(EMBEDDING_DIM))
+    search_vector = Column(TSVECTOR)
     embedded_at = Column(DateTime(timezone=True))
     scraped_at = Column(DateTime(timezone=True), server_default=func.now())
 

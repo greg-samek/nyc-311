@@ -355,6 +355,7 @@ def extract_article_text(html: str) -> tuple[str, str, list[dict], set[str]]:
 
     summary, children = split_content(content_el)
     summary = strip_think_tags(summary)
+    children = [{"heading": c["heading"], "text": strip_think_tags(c["text"])} for c in children]
     kalinks = extract_kalinks(content_el)
     return title or "", summary, children, kalinks
 

@@ -16,6 +16,9 @@ Pipeline:
   5. If subset recall improves, run full eval (the gate).
   6. Accept if cat judge_correct >= naive judge_correct; otherwise accept
      as new best if improved and continue; revert if worse.
+
+The full eval runs in-process via :func:`data.eval_core.run_eval` (no
+subprocess/tempfile); the classifier prompt is passed as a dict directly.
 """
 
 from __future__ import annotations
@@ -23,11 +26,11 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import subprocess
+import random
 import sys
-import tempfile
 import time
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -35,6 +38,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from openai import OpenAI
 
+from data.eval_core import run_eval
 from data.retrievers import (
     DEFAULT_SYSTEM,
     DEFAULT_USER_INSTRUCTION,
@@ -47,6 +51,9 @@ load_dotenv()
 META_MODEL = "gpt-4o"
 MAX_ITERS = 5
 SUBSET_K = 5
+MAX_SUBSET_ENTRIES = 60
+SUBSET_SEED = 1234
+WORKERS = 8
 PROMPT_OUT_PATH = Path(__file__).parent / "classifier_prompt.json"
 RESULTS_DIR = Path(__file__).parent / "results"
 
@@ -83,21 +90,29 @@ def write_prompt_json(path: Path, prompt: dict, iteration: int, cat_jc: float, n
     path.write_text(json.dumps(payload, indent=2, ensure_ascii=False))
 
 
-def run_full_eval(classifier_prompt_path: str | None, log_file: str | None = None) -> dict:
-    """Run ``python -m data.evaluate`` as a subprocess and return the parsed JSON."""
-    cmd = [sys.executable, "-m", "data.evaluate", "--classifier-prompt", classifier_prompt_path]
-    if log_file:
-        cmd += ["--log-file", log_file]
-    print(f"  running: {' '.join(cmd)}", flush=True)
+def run_full_eval(
+    classifier_prompt: dict | None,
+    workers: int = WORKERS,
+    golden_path: Path = Path("data/golden.json"),
+) -> dict:
+    """Run the eval in-process via :func:`data.eval_core.run_eval` and return its summary dict.
+
+    ``classifier_prompt`` is passed directly (no tempfile/subprocess). The
+    summary schema matches what :func:`extract_failures` and the gate logic
+    read: ``strategies[strategy].aggregate`` and ``strategies[strategy].per_query``.
+    """
+    print("  running full eval in-process...", flush=True)
     start = time.time()
-    result = subprocess.run(cmd, capture_output=True, text=True, check=True)
+    run = run_eval(
+        golden_path=golden_path,
+        classifier_prompt=classifier_prompt,
+        max_concurrency=workers,
+        out_dir=RESULTS_DIR,
+        print_reports=False,
+    )
     elapsed = time.time() - start
     print(f"  eval finished in {elapsed:.0f}s", flush=True)
-    # Find the newest run-*.json in results dir.
-    json_files = sorted(RESULTS_DIR.glob("run-*.json"), key=lambda p: p.stat().st_mtime)
-    if not json_files:
-        raise RuntimeError("No eval output found after subprocess run.")
-    return json.loads(json_files[-1].read_text())
+    return run.summary
 
 
 def extract_failures(per_query: list[dict]) -> FailureReport:
@@ -226,39 +241,51 @@ def subset_eval(
     prompt: dict,
     failing_entries: list[dict],
     k: int = SUBSET_K,
+    workers: int = WORKERS,
 ) -> dict:
     """Run category_enhanced_search on the failure subset only (no judge, no naive).
 
-    Returns aggregate metrics: recall_at_k, mrr, n.
+    Runs the ``(entry, qtype)`` pairs through a thread pool for speed. Returns
+    aggregate metrics: recall_at_k, mrr, n.
     """
     from openai import OpenAI as _OpenAI
     client = _OpenAI(api_key=os.environ["OPENAI_API_KEY"])
 
-    recalls: list[int] = []
-    rrs: list[float] = []
-    n = 0
+    pairs: list[tuple[dict, str, str]] = []
     for entry in failing_entries:
         for qtype, qkey in (("direct", "direct_query"), ("noisy", "noisy_query")):
             query = entry.get(qkey)
             if not query:
                 continue
-            try:
-                hits, _ = category_enhanced_search(query, k=k, client=client, prompt_override=prompt)
-            except Exception as e:
-                print(f"    subset_eval error on {entry['ka_number']}/{qtype}: {e}", file=sys.stderr, flush=True)
-                continue
-            gt_ka = entry["ka_number"]
-            recall = 0
-            rr = 0.0
-            for h in hits:
-                if h.ka_number == gt_ka:
-                    recall = 1
-                    rr = 1.0 / h.rank
-                    break
-            recalls.append(recall)
-            rrs.append(rr)
-            n += 1
+            pairs.append((entry, qtype, query))
 
+    def run_one(pair: tuple[dict, str, str]) -> tuple[int, float] | None:
+        entry, _qtype, query = pair
+        gt_ka = entry["ka_number"]
+        try:
+            hits, _ = category_enhanced_search(query, k=k, client=client, prompt_override=prompt)
+        except Exception as e:
+            print(f"    subset_eval error on {gt_ka}: {e}", file=sys.stderr, flush=True)
+            return None
+        for h in hits:
+            if h.ka_number == gt_ka:
+                return 1, 1.0 / h.rank
+        return 0, 0.0
+
+    recalls: list[int] = []
+    rrs: list[float] = []
+    if workers <= 1 or len(pairs) <= 1:
+        it = (run_one(p) for p in pairs)
+    else:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            it = pool.map(run_one, pairs)
+    for res in it:
+        if res is None:
+            continue
+        recalls.append(res[0])
+        rrs.append(res[1])
+
+    n = len(recalls)
     if not n:
         return {"recall_at_k": 0.0, "mrr": 0.0, "n": 0}
     return {
@@ -268,10 +295,25 @@ def subset_eval(
     }
 
 
-def entries_from_golden_with_failures(golden_path: Path, failing_ka_numbers: set[str]) -> list[dict]:
-    """Load golden entries for the failing ka_numbers only."""
+def entries_from_golden_with_failures(
+    golden_path: Path,
+    failing_ka_numbers: set[str],
+    max_subset: int = MAX_SUBSET_ENTRIES,
+    seed: int = SUBSET_SEED,
+) -> list[dict]:
+    """Load golden entries for the failing ka_numbers, capped to ``max_subset``.
+
+    Sampling is deterministic (seeded) so the subset-eval signal stays stable
+    across iterations and the comparison between baseline-subset and candidate-
+    subset is apples-to-apples. When the failure set is smaller than the cap,
+    returns everything.
+    """
     all_entries = json.loads(golden_path.read_text())
-    return [e for e in all_entries if e["ka_number"] in failing_ka_numbers]
+    matching = [e for e in all_entries if e["ka_number"] in failing_ka_numbers]
+    if len(matching) <= max_subset:
+        return matching
+    rng = random.Random(seed)
+    return rng.sample(matching, max_subset)
 
 
 def main() -> int:
@@ -279,6 +321,8 @@ def main() -> int:
     parser.add_argument("--max-iters", type=int, default=MAX_ITERS, help="Maximum loop iterations (default: 5).")
     parser.add_argument("--golden", type=str, default="data/golden.json", help="Path to golden dataset.")
     parser.add_argument("--dry-run", action="store_true", help="Run baseline + one meta-prompt + subset eval only (no full-eval gate).")
+    parser.add_argument("--workers", type=int, default=WORKERS, help="Worker threads for eval + subset_eval (default: 8).")
+    parser.add_argument("--max-subset", type=int, default=MAX_SUBSET_ENTRIES, help="Cap on failing entries used for subset_eval (default: 60).")
     args = parser.parse_args()
 
     golden_path = Path(args.golden)
@@ -289,13 +333,9 @@ def main() -> int:
     client = OpenAI(api_key=os.environ["OPENAI_API_KEY"])
 
     # --- Step 1: baseline full eval with the default prompt ---
-    print(f"=== Auto-eval loop (max {args.max_iters} iterations) ===", flush=True)
-    with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as tmp:
-        json.dump(default_prompt(), tmp)
-        baseline_prompt_path = tmp.name
+    print(f"=== Auto-eval loop (max {args.max_iters} iterations, workers={args.workers}, max-subset={args.max_subset}) ===", flush=True)
     print("\n[Baseline] Running full eval with default classifier prompt...", flush=True)
-    baseline = run_full_eval(baseline_prompt_path, log_file=None)
-    os.unlink(baseline_prompt_path)
+    baseline = run_full_eval(default_prompt(), workers=args.workers, golden_path=golden_path)
 
     baseline_cat = baseline["strategies"]["category_enhanced"]["aggregate"]
     baseline_naive = baseline["strategies"]["naive"]["aggregate"]
@@ -314,14 +354,14 @@ def main() -> int:
     fr.cat_judge_correct = baseline_cat_jc
     fr.naive_judge_correct = naive_jc
     failing_kas = {r["ka_number"] for r in baseline["strategies"]["category_enhanced"]["per_query"] if not r.get("recall_at_k")}
-    failing_entries = entries_from_golden_with_failures(golden_path, failing_kas)
-    print(f"[Baseline] {len(failing_kas)} failing ka_numbers, {len(failing_entries)} entries loaded for subset eval", flush=True)
+    failing_entries = entries_from_golden_with_failures(golden_path, failing_kas, max_subset=args.max_subset)
+    print(f"[Baseline] {len(failing_kas)} failing ka_numbers, {len(failing_entries)} entries loaded for subset eval (cap={args.max_subset})", flush=True)
 
     # Baseline subset metrics (the thing we compare against)
     current_prompt = default_prompt()
     best_prompt = current_prompt
     best_jc = baseline_cat_jc
-    last_subset = subset_eval(current_prompt, failing_entries, k=SUBSET_K)
+    last_subset = subset_eval(current_prompt, failing_entries, k=SUBSET_K, workers=args.workers)
     print(f"[Baseline] subset recall@k={last_subset['recall_at_k']:.3f} mrr={last_subset['mrr']:.3f} n={last_subset['n']}", flush=True)
 
     no_improvement_streak = 0
@@ -348,7 +388,7 @@ def main() -> int:
             return 0
 
         # --- Step 3: subset eval (fast signal) ---
-        subset = subset_eval(new_prompt, failing_entries, k=SUBSET_K)
+        subset = subset_eval(new_prompt, failing_entries, k=SUBSET_K, workers=args.workers)
         print(f"  subset recall@k={subset['recall_at_k']:.3f} mrr={subset['mrr']:.3f} (was {last_subset['recall_at_k']:.3f})", flush=True)
 
         if subset["recall_at_k"] <= last_subset["recall_at_k"]:
@@ -361,13 +401,7 @@ def main() -> int:
         no_improvement_streak = 0
 
         # --- Step 4: full eval (the gate) ---
-        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as tmp:
-            json.dump(new_prompt, tmp)
-            candidate_prompt_path = tmp.name
-        try:
-            full = run_full_eval(candidate_prompt_path)
-        finally:
-            os.unlink(candidate_prompt_path)
+        full = run_full_eval(new_prompt, workers=args.workers, golden_path=golden_path)
 
         full_cat = full["strategies"]["category_enhanced"]["aggregate"]
         full_naive = full["strategies"]["naive"]["aggregate"]
@@ -394,7 +428,7 @@ def main() -> int:
             fr.cat_judge_correct = cat_jc
             fr.naive_judge_correct = naive_jc_full
             failing_kas = {r["ka_number"] for r in full["strategies"]["category_enhanced"]["per_query"] if not r.get("recall_at_k")}
-            failing_entries = entries_from_golden_with_failures(golden_path, failing_kas)
+            failing_entries = entries_from_golden_with_failures(golden_path, failing_kas, max_subset=args.max_subset)
         else:
             print(f"  no full-eval improvement (best={best_jc:.3f}, this={cat_jc:.3f}) — reverting.", flush=True)
             # current_prompt stays as-is, failures stay as-is

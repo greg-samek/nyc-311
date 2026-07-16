@@ -1,8 +1,9 @@
 """Pure unit tests for eval-harness functions.
 
-Covers ``data.evaluate.mechanical_metrics`` / ``aggregate`` and
-``data.auto_eval.extract_failures`` / ``format_failure_report``. These
-are the pure functions that turn LLM eval output into metrics — easy to
+Covers the deterministic eval metrics (recall@k, reciprocal rank, top-hit
+category) via :mod:`data.eval_core` evaluators, the ``_aggregate`` summary
+helper, and ``data.auto_eval.extract_failures`` / ``format_failure_report``.
+These are the pure functions that turn eval output into metrics — easy to
 break silently and easy to test.
 """
 
@@ -11,9 +12,20 @@ from __future__ import annotations
 import statistics
 
 import pytest
+from pydantic_evals.evaluators import EvaluatorContext
+from pydantic_evals.otel import SpanTree
 
 from data.auto_eval import FailureReport, extract_failures, format_failure_report
-from data.evaluate import QueryResult, aggregate, mechanical_metrics
+from data.eval_core import (
+    CaseMeta,
+    GroundTruth,
+    HitDetail,
+    RecallAtK,
+    ReciprocalRank,
+    SearchResult,
+    TopHitCategoryCorrect,
+    _aggregate,
+)
 from data.retrievers import SearchHit
 
 
@@ -28,84 +40,110 @@ def _hit(ka: str, rank: int, category: str = "Noise") -> SearchHit:
     )
 
 
-# ── mechanical_metrics ────────────────────────────────────────────────
+def _detail(ka: str, rank: int, category: str = "Noise") -> HitDetail:
+    return HitDetail(
+        ka_number=ka,
+        title=f"Title for {ka}",
+        category=category,
+        subcategories=[],
+        distance=0.1 * rank,
+        rank=rank,
+    )
+
+
+_GT = GroundTruth(ka_number="KA-1", title="T", category="Noise", help_text_preview="x")
+_META = CaseMeta(ka_number="KA-1", title="T", category="Noise", query_type="direct")
+_SPAN = SpanTree()
+
+
+def _ctx(output: SearchResult, expected: GroundTruth | None = _GT) -> EvaluatorContext:
+    return EvaluatorContext(
+        name="c",
+        inputs="q",
+        metadata=_META,
+        expected_output=expected,
+        output=output,
+        duration=0.0,
+        _span_tree=_SPAN,
+        attributes={},
+        metrics={},
+    )
+
+
+# ── deterministic metrics (evaluators) ────────────────────────────────
 
 
 class TestMechanicalMetrics:
     def test_recall_and_rr_when_gt_at_rank_1(self):
-        hits = [_hit("KA-1", 1), _hit("KA-2", 2)]
-        recall, rr, top_cat = mechanical_metrics(hits, "KA-1", "Noise")
-        assert recall == 1
-        assert rr == 1.0
-        assert top_cat is True  # hits[0].category matches gt category
+        out = SearchResult(strategy="naive", hits=[_detail("KA-1", 1)])
+        assert RecallAtK().evaluate(_ctx(out)) == {"recall_at_k": 1.0}
+        assert ReciprocalRank().evaluate(_ctx(out)) == {"reciprocal_rank": 1.0}
+        assert TopHitCategoryCorrect().evaluate(_ctx(out)) == {"top_hit_category_correct": True}
 
     def test_recall_and_rr_when_gt_at_rank_3(self):
-        hits = [_hit("KA-9", 1), _hit("KA-8", 2), _hit("KA-1", 3)]
-        recall, rr, _ = mechanical_metrics(hits, "KA-1", "Noise")
-        assert recall == 1
-        assert rr == pytest.approx(1 / 3)
+        out = SearchResult(strategy="naive", hits=[_detail("KA-9", 1), _detail("KA-8", 2), _detail("KA-1", 3)])
+        assert RecallAtK().evaluate(_ctx(out)) == {"recall_at_k": 1.0}
+        assert ReciprocalRank().evaluate(_ctx(out))["reciprocal_rank"] == pytest.approx(1 / 3)
 
     def test_no_recall_when_gt_absent(self):
-        hits = [_hit("KA-9", 1), _hit("KA-8", 2)]
-        recall, rr, _ = mechanical_metrics(hits, "KA-1", "Noise")
-        assert recall == 0
-        assert rr == 0.0
+        out = SearchResult(strategy="naive", hits=[_detail("KA-9", 1), _detail("KA-8", 2)])
+        assert RecallAtK().evaluate(_ctx(out)) == {"recall_at_k": 0.0}
+        assert ReciprocalRank().evaluate(_ctx(out)) == {"reciprocal_rank": 0.0}
 
     def test_empty_hits_zero_recall(self):
-        recall, rr, top_cat = mechanical_metrics([], "KA-1", "Noise")
-        assert recall == 0
-        assert rr == 0.0
-        assert top_cat is False  # bool([]) is False
+        out = SearchResult(strategy="naive", hits=[])
+        assert RecallAtK().evaluate(_ctx(out)) == {"recall_at_k": 0.0}
+        assert ReciprocalRank().evaluate(_ctx(out)) == {"reciprocal_rank": 0.0}
+        assert TopHitCategoryCorrect().evaluate(_ctx(out)) == {"top_hit_category_correct": False}
 
     def test_top_cat_correct_uses_first_hit_category(self):
-        hits = [_hit("KA-1", 1, category="Sanitation"), _hit("KA-2", 2, category="Noise")]
-        _, _, top_cat = mechanical_metrics(hits, "KA-1", "Noise")
-        assert top_cat is False  # hits[0].category is Sanitation, gt is Noise
+        out = SearchResult(strategy="naive", hits=[_detail("KA-1", 1, category="Sanitation"), _detail("KA-2", 2, category="Noise")])
+        assert TopHitCategoryCorrect().evaluate(_ctx(out)) == {"top_hit_category_correct": False}
 
 
-# ── aggregate ─────────────────────────────────────────────────────────
+# ── _aggregate ─────────────────────────────────────────────────────────
 
 
-def _result(**overrides) -> QueryResult:
+def _row(**overrides) -> dict:
     base = dict(
-        ka_number="KA-1", title="T", category="Noise", query_type="direct", query="q",
         recall_at_k=0, reciprocal_rank=0.0, top_hit_category_correct=False,
-        judge_correct=False, judge_score=0,
+        judge_correct=False, judge_score=0.0,
     )
     base.update(overrides)
-    return QueryResult(**base)
+    return base
 
 
 class TestAggregate:
-    def test_empty_list_raises(self):
-        # aggregate divides by len(results); empty list would divide by zero.
-        # Pin the current behavior (it raises) so a future guard is noticed.
-        with pytest.raises(ZeroDivisionError):
-            aggregate([])
+    def test_empty_list_returns_zeros(self):
+        # _aggregate guards against empty (unlike the legacy aggregate which
+        # raised ZeroDivisionError) — returns n=0 with zero metrics.
+        out = _aggregate([])
+        assert out["n"] == 0
+        assert out["recall_at_k"] == 0.0
 
     def test_single_perfect_result(self):
-        r = _result(recall_at_k=1, reciprocal_rank=1.0, top_hit_category_correct=True,
-                    judge_correct=True, judge_score=5)
-        out = aggregate([r])
+        r = _row(recall_at_k=1, reciprocal_rank=1.0, top_hit_category_correct=True,
+                 judge_correct=True, judge_score=1.0)
+        out = _aggregate([r])
         assert out["n"] == 1
         assert out["recall_at_k"] == 1.0
         assert out["mrr"] == 1.0
         assert out["top_hit_category_correct"] == 1.0
         assert out["judge_correct"] == 1.0
-        assert out["judge_avg_score"] == 5.0
+        assert out["judge_avg_score"] == 1.0
 
     def test_mixed_results_averaged(self):
         results = [
-            _result(recall_at_k=1, reciprocal_rank=1.0, top_hit_category_correct=True,
-                    judge_correct=True, judge_score=5),
-            _result(recall_at_k=0, reciprocal_rank=0.0, top_hit_category_correct=False,
-                    judge_correct=False, judge_score=1),
+            _row(recall_at_k=1, reciprocal_rank=1.0, top_hit_category_correct=True,
+                 judge_correct=True, judge_score=1.0),
+            _row(recall_at_k=0, reciprocal_rank=0.0, top_hit_category_correct=False,
+                 judge_correct=False, judge_score=0.0),
         ]
-        out = aggregate(results)
+        out = _aggregate(results)
         assert out["n"] == 2
         assert out["recall_at_k"] == 0.5
         assert out["mrr"] == 0.5
-        assert out["judge_avg_score"] == statistics.mean([5, 1])
+        assert out["judge_avg_score"] == statistics.mean([1.0, 0.0])
 
 
 # ── extract_failures ──────────────────────────────────────────────────

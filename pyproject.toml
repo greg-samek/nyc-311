@@ -13,6 +13,8 @@ dependencies = [
     "requests>=2.32",
     "sqlalchemy>=2.0",
     "nyc311-shared",
+    "pydantic-evals>=2.6.0",
+    "pydantic-ai-slim[openai]>=2.6.0",
 ]
 
 [project.optional-dependencies]
@@ -20,6 +22,7 @@ dev = [
     "pytest>=8",
     "pytest-cov>=5",
     "httpx>=0.27",
+    "fastapi>=0.110",
 ]
 
 [tool.uv]

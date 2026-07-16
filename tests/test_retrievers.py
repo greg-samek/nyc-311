@@ -1,18 +1,28 @@
-"""Unit tests for ``data.retrievers.classify_query_multi``.
+"""Tests for :mod:`data.retrievers`.
 
-The classifier is the highest-complexity pure-ish logic in the retrieval
-pipeline: it parses LLM JSON, filters by confidence threshold, validates
-subcategories against the known list, dedupes categories, and caps at 2
-entries. These tests mock the OpenAI client and the DB-backed
-``_load_known_categories`` so they run with no network and no Postgres.
+Two concerns, both pure-Python (no DB, no OpenAI):
+
+1. ``classify_query_multi`` — the classifier parses LLM JSON, filters by
+   confidence, validates subcategories, dedupes, and caps at 2. These mock
+   the OpenAI client and the DB-backed ``_load_known_categories``.
+2. Hybrid retrieval helpers — the RRF score function and the reranker
+   rank-reassignment helper, factored out of the SQL/LLM calls.
 """
 
 from __future__ import annotations
 
 import json
+import math
 from unittest.mock import MagicMock, patch
 
 import pytest
+
+from data.retrievers import RRF_K, SearchHit, _apply_rerank, _rrf_score
+
+
+# ---------------------------------------------------------------------------
+# Shared fixtures
+# ---------------------------------------------------------------------------
 
 
 KNOWN_CATEGORIES = ["Noise", "Sanitation", "Housing & Buildings"]
@@ -48,6 +58,22 @@ def patched_categories():
 def _classify(client: MagicMock, payload: dict):
     from data.retrievers import classify_query_multi
     return classify_query_multi("some query", client=client, prompt_override=None)
+
+
+def _hit(rank: int, ka: str = "KA-x", distance: float = 0.5) -> SearchHit:
+    return SearchHit(
+        ka_number=ka,
+        title=ka,
+        category="Health",
+        subcategories=[],
+        distance=distance,
+        rank=rank,
+    )
+
+
+# ---------------------------------------------------------------------------
+# classify_query_multi
+# ---------------------------------------------------------------------------
 
 
 class TestClassifyQueryMultiHappyPath:
@@ -163,7 +189,7 @@ class TestClassifyQueryMultiPromptOverride:
 
 class TestHitsFromRows:
     def test_caps_at_k(self):
-        from data.retrievers import SearchHit, _hits_from_rows
+        from data.retrievers import SearchHit as SH, _hits_from_rows
         rows = [
             (MagicMock(ka_number=f"KA-{i}", title=f"T{i}", category="Noise", subcategories=[]), 0.1 * i)
             for i in range(5)
@@ -171,8 +197,85 @@ class TestHitsFromRows:
         out = _hits_from_rows(rows, k=3)
         assert len(out) == 3
         assert [h.rank for h in out] == [1, 2, 3]
-        assert all(isinstance(h, SearchHit) for h in out)
+        assert all(isinstance(h, SH) for h in out)
 
     def test_empty_rows_returns_empty(self):
         from data.retrievers import _hits_from_rows
         assert _hits_from_rows([], k=5) == []
+
+
+# ---------------------------------------------------------------------------
+# Hybrid retrieval helpers (RRF + rerank)
+# ---------------------------------------------------------------------------
+
+
+def test_rrf_both_present():
+    score = _rrf_score(rank_dense=1, rank_bm25=1, k=60)
+    assert math.isclose(score, 2 * (1 / 61))
+
+
+def test_rrf_dense_only():
+    score = _rrf_score(rank_dense=1, rank_bm25=None, k=60)
+    assert math.isclose(score, 1 / 61)
+
+
+def test_rrf_bm25_only():
+    score = _rrf_score(rank_dense=None, rank_bm25=3, k=60)
+    assert math.isclose(score, 1 / 63)
+
+
+def test_rrf_both_absent():
+    assert _rrf_score(rank_dense=None, rank_bm25=None, k=60) == 0.0
+
+
+def test_rrf_uses_default_k_constant():
+    # Default k should match the module RRF_K constant (60).
+    score_default = _rrf_score(rank_dense=1, rank_bm25=None)
+    score_explicit = _rrf_score(rank_dense=1, rank_bm25=None, k=RRF_K)
+    assert math.isclose(score_default, score_explicit)
+
+
+def test_rrf_higher_rank_scores_higher():
+    s1 = _rrf_score(rank_dense=1, rank_bm25=None)
+    s2 = _rrf_score(rank_dense=10, rank_bm25=None)
+    assert s1 > s2
+
+
+def test_apply_rerank_full_reorder():
+    hits = [_hit(1, "KA-a"), _hit(2, "KA-b"), _hit(3, "KA-c")]
+    out = _apply_rerank(hits, order=[3, 1, 2], k=3)
+    assert [h.ka_number for h in out] == ["KA-c", "KA-a", "KA-b"]
+    assert [h.rank for h in out] == [1, 2, 3]
+    assert out[0].distance == hits[2].distance
+
+
+def test_apply_rerank_partial_order_fills_from_original():
+    hits = [_hit(1, "KA-a"), _hit(2, "KA-b"), _hit(3, "KA-c"), _hit(4, "KA-d")]
+    out = _apply_rerank(hits, order=[4, 2], k=4)
+    assert [h.ka_number for h in out] == ["KA-d", "KA-b", "KA-a", "KA-c"]
+
+
+def test_apply_rerank_truncates_to_k():
+    hits = [_hit(1, "KA-a"), _hit(2, "KA-b"), _hit(3, "KA-c"), _hit(4, "KA-d")]
+    out = _apply_rerank(hits, order=[3, 1, 4, 2], k=2)
+    assert len(out) == 2
+    assert [h.ka_number for h in out] == ["KA-c", "KA-a"]
+
+
+def test_apply_rerank_ignores_invalid_indices():
+    hits = [_hit(1, "KA-a"), _hit(2, "KA-b")]
+    out = _apply_rerank(hits, order=[99, 1, 1, 2], k=2)
+    assert [h.ka_number for h in out] == ["KA-a", "KA-b"]
+
+
+def test_apply_rerank_empty_order_keeps_original_order():
+    hits = [_hit(1, "KA-a"), _hit(2, "KA-b"), _hit(3, "KA-c")]
+    out = _apply_rerank(hits, order=[], k=3)
+    assert [h.ka_number for h in out] == ["KA-a", "KA-b", "KA-c"]
+    assert [h.rank for h in out] == [1, 2, 3]
+
+
+def test_apply_rerank_ranks_are_sequential():
+    hits = [_hit(5, "KA-a"), _hit(12, "KA-b"), _hit(3, "KA-c")]
+    out = _apply_rerank(hits, order=[3, 5, 12], k=3)
+    assert [h.rank for h in out] == [1, 2, 3]
